@@ -1497,9 +1497,9 @@ async function submitAnswer(payload){
   }
   const nb=$("next-btn");nb.style.display="";nb.textContent=last?"看結果":"下一題";
   // 答對／答錯回饋再快一點：正確答案、得分、紅綠標記答完立刻顯示（上面已做），
-  // 非衝分賽也不要等使用者慢慢按「下一題」——1.5 秒後自動下一題，想看久一點可以點「下一題」立刻跳過。
-  $("round-msg").textContent+="　（1.5 秒後自動下一題）";
-  G._nextTimer=setTimeout(()=>{G._nextTimer=null;const b=$("next-btn");if(b&&b.style.display!=="none")b.click();},1500);
+  // 非衝分賽也不要等使用者慢慢按「下一題」——0.5 秒後自動下一題，想看久一點可以點「下一題」立刻跳過。
+  $("round-msg").textContent+="　（0.5 秒後自動下一題）";
+  G._nextTimer=setTimeout(()=>{G._nextTimer=null;const b=$("next-btn");if(b&&b.style.display!=="none")b.click();},500);
 }
 $("next-btn").addEventListener("click",()=>{
   if(G&&G._nextTimer){clearTimeout(G._nextTimer);G._nextTimer=null;}
