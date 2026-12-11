@@ -46,7 +46,8 @@
 一句話：**瀏覽器 → 伺服器 → 資料庫 → 排行榜**。
 
 1. 你和朋友都打開同一個網址，看到的是同一台伺服器送出的網頁。
-2. 玩完遊戲、輸入名字、按下送出，瀏覽器把分數用 `POST /api/scores` 傳給伺服器。
+2. 玩完遊戲，瀏覽器呼叫 `POST /api/games/<id>/finish` 請伺服器結算——分數是伺服器在遊戲過程中
+   一題一題判分算出來的，不是瀏覽器送上來的（舊版 `POST /api/scores` 已停用，任何人偽造的分數都進不來）。
 3. 伺服器檢查分數沒問題，就把它存進資料庫（有 `DATABASE_URL` 時存 Neon PostgreSQL，
    沒有時存本機 `scores.db` SQLite 資料庫，一個檔案就是整個資料庫）。
 4. 任何人打開排行榜，瀏覽器用 `GET /api/leaderboard` 向伺服器要排行榜，伺服器從資料庫讀出來回傳（無上限，先比答對率、再比總分，一個名字只留最高分）。
@@ -174,16 +175,32 @@ Neon 免費方案不用信用卡，一個帳號可以開 1 個免費專案、512
    下次重開可能會不見。看到排行榜怪怪的，先到 Render `Logs` 看有沒有
    `[警告] 連不上 Postgres`，有的話就檢查 `DATABASE_URL` 是否正確。
 
-## 伺服器提供的 API
+## 伺服器提供的 API（2026-12-11 P0 防作弊改版後）
 
 - `GET /api/health`：回 `{"ok": true, "db": "postgres"}`（或 `"sqlite"`），用來確認伺服器還活著、以及現在用哪種資料庫。
 - `GET /api/catalog`：回 66 位歌手與 14 類分類。
-- `GET /api/questions?categories=mandarin&artists=&yearMin=0&yearMax=0&count=10&mode=classic`：
-  出題。`mode=daily` 時用台北日期當種子，全台同組題目。
-- `POST /api/scores`：送分數，`{"name","score","correct","total","mode"}`，通過檢查才存進資料庫。
-- `GET /api/leaderboard?period=all|today|week&mode=&room=&artist=&era=&minutes=`：排行榜無上限，
-  排序先比答對率、再比總分，同分取最早那局；一個名字只留最高分那一局；
-  沒帶 `room` 時只看沒加入房間的分數（房間分數只在房間裡比）。
+- `POST /api/session`：簽發玩家身分，回 `player_id`＋`session_token`（90 天滑動續期）。
+  伺服器端只存 token 的 SHA-256 雜湊，不存明文；前端存在 localStorage。
+- `POST /api/games`：開局。伺服器出題、保存正確答案，只回 `game_id` 與每題
+  `question_id`、`previewUrl`、`options`（選項用隨機 `option_id` 識別），
+  **絕不回傳正確答案，也不在作答前回傳 `artworkUrl`**（答完該題才在 answer 回應裡給封面）。
+  `mode=daily` 時伺服器強制鎖定設定（5 首、普通、選擇題、全部歌手、
+  無隨機事件、台北日期種子），前端傳什麼參數都以伺服器為準。
+- `POST /api/games/<id>/answer`：作答，由伺服器判斷對錯、計時、計分；每題只能提交一次；
+  答完回傳該題的真實封面與道具餘數（寶箱獎勵由伺服器發）。
+- `POST /api/games/<id>/finish`：結算，由伺服器直接寫入排行榜，只能結算一次（重複／併發只寫一筆）。
+  **闖關模式暫不寫入正式榜**（伺服器無法驗證關卡是否真的解鎖，遊玩與解鎖功能照常）。
+- `POST /api/games/<id>/start|hint|eliminate|extend|change|abandon`、`POST /api/games/<id>/resume`：
+  記錄題目開始時間、打字提示、刪錯誤選項、免費延長、換一首、中途作廢、重新整理後續玩。
+  道具每局每種各 1 個，由伺服器扣次數；`GET /api/games/<id>` 已停用（410），續玩改走 POST。
+- `POST /api/scores`：**已停用，410 Gone**（「請用新版遊戲流程上榜」），不再接受前端算好的分數。
+- `GET /api/questions`：**已停用，410 Gone**（會洩漏正確答案，改走 `POST /api/games`）。
+- `GET /api/leaderboard?period=all|today|week&mode=&difficulty=&answer_mode=&categories=&room=&artist=&era=&minutes=&verified=1|0|all`：
+  排行榜無上限；預設 `verified=1` 正式榜（伺服器驗證的成績），可切 `0` 看舊版紀錄；
+  排序：經典／每日／前奏先比答對率再比總分，生存先比答對題數再比總分，
+  闖關先比最高通關關卡再比總分，同分取最早那局；一個玩家（`player_id`）只留最高分，
+  舊資料沿用同暱稱只留最高分；沒帶 `room` 時只看沒加入房間的分數（房間分數只在房間裡比）。
+- 詳細的部署、遷移與還原說明見 `MIGRATION-P0.md`。
 
 ## 免費方案要注意的事（老實說）
 
@@ -194,9 +211,10 @@ Neon 免費方案不用信用卡，一個帳號可以開 1 個免費專案、512
    設定好 Neon 之後，分數存在 Neon 的 PostgreSQL，Render 免費方案重開或重新部署，
    分數都不會不見。還沒設定 `DATABASE_URL` 之前，分數存在 `scores.db` 檔案裡，
    重開或重新部署時可能被清空（2026-12-11 就發生過一次）。
-3. **沒有登入，誰都能送分。** 只要知道網址就能送分數，名字也可以隨便填。
-   目前只有每分鐘每個 IP 最多 30 次的速率限制，認真要洗分還是有辦法，
-   玩熟人小圈子沒問題，公開大賽不適合。
+3. **沒有真正登入，只有玩家 ID＋session token。** P0 之後分數只能經伺服器驗證的遊戲流程上榜，
+   不能直接送任意分數；每個玩家有伺服器簽發的 session token（存在瀏覽器 localStorage），
+   但 token 被偷仍可冒用——這是無密碼架構的固有限制，不是真正的登入驗證。
+   玩熟人小圈子沒問題，公開大賽不適合。詳見 `MIGRATION-P0.md` 第 7 節。
 4. **歌曲試聽靠 iTunes。** 試聽與封面是即時向 iTunes 要的，
    iTunes 連不上或該首歌沒有試聽時，那題會抓不到，換個範圍或稍後再試；
    排行榜本身不受影響，還是可以正常送分、看榜。

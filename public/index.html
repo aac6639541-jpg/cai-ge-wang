@@ -188,7 +188,7 @@ tr.me td{background:#f5f0ff;font-weight:700}
 .ach div.locked{opacity:.45}
 canvas#scorecard{max-width:100%;border-radius:14px;border:1px solid #e5e0f5}
 /* 遊戲專注單頁：開局後隱藏首頁橫幅、說明／排行榜與底部導覽，只留遊戲卡 */
-body.in-game .hero,body.in-game #home-grid,body.in-game .nav,body.in-game #tab-howto{display:none!important}
+body.in-game .hero,body.in-game #home-grid,body.in-game .nav,body.in-game #tab-howto,body.in-game #tab-challenge,body.in-game #tab-weekly{display:none!important}
 body.in-game .wrap{padding:8px}
 #game-card{margin-bottom:8px}
 </style>
@@ -214,6 +214,7 @@ body.in-game .wrap{padding:8px}
         <label class="muted">你的暱稱（會出現在排行榜上，最多 20 字）</label>
         <input type="text" id="name-input" maxlength="20" placeholder="例如：東東東">
         <p class="muted" id="name-hint"></p>
+        <p class="muted">暱稱可以改，戰績跟著你的玩家 ID，換暱稱不影響歷史戰績；正式榜只收伺服器驗證過的成績。</p>
         <h3>玩法</h3>
         <div class="modecards" id="mode-cards"></div>
         <p class="muted" id="mode-intro" style="margin:10px 0 0"></p>
@@ -250,6 +251,53 @@ body.in-game .wrap{padding:8px}
           <div id="sprint-board"></div>
           <p class="muted" style="text-align:center">10 分鐘內在房間玩的分數都會進小比賽榜，時間到就結算；衝分賽中一題接一題，答完立刻出下一題，沒有延遲；不開小比賽也沒關係，房間榜本來就有今日最高分。</p>
         </div>
+        <div style="border-top:1px solid #e5e0f5;margin-top:12px;padding-top:12px" id="sync-box">
+          <h3 style="margin:0 0 8px">⚔️ 同步對戰</h3>
+          <p>2–8 人同房間、同一組題目、同一時間作答；全部人答完或時間到才進下一題，即時看分數和排名。同步對戰用自己的 4 碼房號，跟上面的非同步房間榜分開。</p>
+          <p class="muted">規則由房主建立房間時決定：題數、每題秒數、範圍、歌手、年代、難度、作答方式。同步局沒有道具、沒有隨機事件，全部人條件一樣；最後一首 ×2。有人播不出來時，全房間統一換題或統一跳過，不會讓個別玩家換成不同歌。</p>
+          <div id="sync-create-wrap">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <label class="muted">題數</label>
+              <select id="sync-count" style="flex:1"><option value="5">5 首</option><option value="10" selected>10 首</option><option value="15">15 首</option><option value="20">20 首</option></select>
+              <label class="muted">每題秒數</label>
+              <select id="sync-seconds" style="flex:1"><option value="20">20 秒</option><option value="30" selected>30 秒</option><option value="45">45 秒</option><option value="60">60 秒</option></select>
+            </div>
+            <p class="muted">範圍、歌手、年代、難度、作答方式沿用首頁「開始玩」與進階設定。</p>
+            <p style="text-align:center"><button class="btn" id="sync-create-btn">＋ 建立同步對戰房間</button></p>
+            <div style="display:flex;gap:8px;margin-top:10px">
+              <input type="text" id="sync-join-input" maxlength="4" placeholder="輸入 4 碼同步房號" style="text-transform:uppercase">
+              <button class="btn ghost" id="sync-join-btn" style="flex:0 0 auto">加入同步房間</button>
+            </div>
+            <p class="muted" id="sync-msg" style="text-align:center"></p>
+          </div>
+          <div id="sync-lobby" class="hidden">
+            <p style="text-align:center;font-size:24px;font-weight:800;letter-spacing:4px;margin:8px 0" id="sync-lobby-code"></p>
+            <p class="muted" id="sync-lobby-settings" style="text-align:center"></p>
+            <div id="sync-lobby-players"></div>
+            <p style="text-align:center">
+              <button class="btn" id="sync-ready-btn">✅ 我準備好了</button>
+              <button class="btn gold" id="sync-start-btn">▶ 房主開始對戰</button>
+            </p>
+            <p style="text-align:center">
+              <button class="btn ghost small" id="sync-copy-code-btn">複製房號</button>
+              <button class="btn ghost small" id="sync-copy-link-btn">複製邀請連結</button>
+              <button class="btn ghost small" id="sync-leave-lobby-btn">離開房間</button>
+            </p>
+            <p class="muted" id="sync-lobby-msg" style="text-align:center"></p>
+          </div>
+        </div>
+      </div>
+      </details>
+      <details class="foldcard" id="challenge-fold">
+        <summary><span>⚔️ 好友挑戰</span><span class="fold-arrow">▾ 展開</span></summary>
+      <div class="card">
+        <p class="muted">朋友用一局成績生成的挑戰連結，來跟他打同一組題目：題目、順序、難度、作答方式都一樣，比誰答對得多、分數高。挑戰沒有期限，任何時間都能玩；同一挑戰每人只算第一次完成的那局。</p>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <input type="text" id="challenge-code-input" maxlength="8" placeholder="輸入 8 碼挑戰碼，例如 K7M2QX9A" style="text-transform:uppercase">
+          <button class="btn ghost" id="challenge-open-btn" style="flex:0 0 auto">查看挑戰</button>
+        </div>
+        <p class="muted" id="challenge-home-msg" style="text-align:center"></p>
+        <p class="muted" style="text-align:center">也可以直接打開朋友傳來的挑戰連結（網址帶 ?challenge=XXXX），打開就會看到挑戰內容。</p>
       </div>
       </details>
       <details class="foldcard" id="top5-fold">
@@ -257,6 +305,13 @@ body.in-game .wrap{padding:8px}
       <div class="card">
         <div id="home-top5">載入中……</div>
         <p style="text-align:center"><button class="btn ghost small" id="goto-board">看完整排行榜 →</button></p>
+      </div>
+      </details>
+      <details class="foldcard" id="weekly-fold">
+        <summary><span>👑 本週歌王</span><span class="fold-arrow">▾ 展開</span></summary>
+      <div class="card">
+        <div id="home-weekly">載入中……</div>
+        <p style="text-align:center"><button class="btn ghost small" id="goto-weekly">看每週榜與歷代歌王 →</button></p>
       </div>
       </details>
       <div class="card hidden" id="feedback-card">
@@ -332,13 +387,49 @@ body.in-game .wrap{padding:8px}
     <p class="muted" id="round-msg" style="text-align:center"></p>
   </div>
 
+  <!-- 同步對戰遊戲區：開局後是專注單頁，首頁說明／排行榜都隱藏 -->
+  <div class="card hidden" id="sync-game-card">
+    <p style="text-align:right;margin:0"><button class="btn ghost small" id="sync-quit-btn">✕ 離開對戰</button></p>
+    <div class="game-top"><span id="sg-progress"></span><span id="sg-score"></span><span class="timer" id="sg-timer"></span></div>
+    <div id="sg-countdown" style="text-align:center;padding:24px 0">
+      <p style="font-size:18px;font-weight:700">同步對戰即將開始</p>
+      <p style="font-size:48px;font-weight:800;margin:8px 0" id="sg-countdown-num">5</p>
+      <p class="muted">全部人同一時間開局，題目、順序、計時都一樣</p>
+    </div>
+    <div id="sg-play" class="hidden">
+      <div class="stage">
+        <div class="vinyl-big" id="sync-vinyl"><div class="ring" id="sync-ring"></div><span id="sync-artwork-note">♪</span><img id="sync-artwork" alt="專輯封面" style="visibility:hidden"><div class="hole"></div></div>
+        <div class="eq" id="sync-eq"></div>
+        <div class="muted" id="sync-clip-label"></div>
+        <audio id="sync-player" preload="auto"></audio>
+      </div>
+      <div id="sync-answer-area"></div>
+      <p style="text-align:center"><button class="btn hidden" id="sync-play-btn">▶ 開始播放（瀏覽器擋住自動播放時按一下）</button></p>
+      <p class="muted" id="sync-round-msg" style="text-align:center"></p>
+      <div id="sync-reveal" class="hidden" style="text-align:center"></div>
+    </div>
+    <div id="sg-finished" class="hidden" style="text-align:center"></div>
+    <h3 style="margin-top:16px">即時排名</h3>
+    <div id="sync-standings"></div>
+    <p class="muted" id="sync-game-msg" style="text-align:center"></p>
+  </div>
+
   <!-- 結果區 -->
   <div class="card hidden" id="result-card">
     <h2>本局成績</h2>
     <p style="font-size:26px;font-weight:800" id="final-score"></p>
     <p class="muted" id="final-detail"></p>
-    <p class="muted">分數算法：基礎分 = 1000 − 秒數 × 25（最低 500 分）；聽長一點第一次 ×0.6、第二次 ×0.35；打字 ×1.6；雙倍題 ×2、極速題 ×1.5、最後一首 ×2（生存、複習、前奏模式除外）；隨機事件只出現在經典、生存、闖關模式；連擊每首 +100（上限 300）；地獄答錯 −200。排行榜先比答對率、再比總分，每人只留最高分。</p>
+    <p class="muted">分數算法：基礎分 = 1000 − 秒數 × 25（最低 500 分）；聽長一點第一次 ×0.6、第二次 ×0.35；打字 ×1.6；雙倍題 ×2、極速題 ×1.5、最後一首 ×2（生存、複習、極限模式除外）；隨機事件只出現在經典、生存、闖關模式；連擊每首 +100（上限 300）；地獄答錯 −200。排行榜先比答對率、再比總分，每人只留最高分。</p>
     <p id="final-rank"></p>
+    <p id="final-xp" style="font-weight:700"></p>
+    <div id="challenge-box" class="hidden" style="border-top:1px solid #e5e0f5;margin-top:12px;padding-top:12px">
+      <h3 style="margin:0 0 8px">⚔️ 好友挑戰</h3>
+      <p class="muted" id="challenge-result"></p>
+      <p style="text-align:center" id="challenge-create-wrap"><button class="btn gold small" id="challenge-create-btn">🔗 生成挑戰連結</button></p>
+      <p class="muted" id="challenge-link-line" style="text-align:center;word-break:break-all"></p>
+      <p style="text-align:center"><button class="btn ghost small hidden" id="challenge-view-btn">查看挑戰結果 →</button></p>
+    </div>
+    <p style="text-align:center"><button class="btn ghost small hidden" id="goto-scope-board">只看這局組合的榜 →</button></p>
     <canvas id="scorecard" width="720" height="900"></canvas>
     <p>
       <button class="btn gold" id="dl-card">下載成績卡 PNG</button>
@@ -369,12 +460,19 @@ body.in-game .wrap{padding:8px}
     <p class="muted"><b>經典模式：</b>共 10 首，道具＋隨機事件都會出現。答對基礎分最高 1000 分，答越快越高；連擊每首 +100（上限 300）；最後一首 ×2。</p>
     <p class="muted"><b>每日挑戰：</b>每天同組 5 首，在相同設定下，同一天全台玩家都是同一組題目，拚的是當天排行榜；沒有隨機事件。</p>
     <p class="muted"><b>生存模式：</b>3 條命，答錯扣 1 條命，最多 20 首；每答對 10 首多 1 條命（最多 5 條）；答對越多，每題片段越短；最後一首沒有雙倍。</p>
-    <p class="muted"><b>闖關模式：</b>共 10 關，每關 5 首，達標才能過關（目標 2000–4250 分），過關解鎖下一關。</p>
-    <p class="muted"><b>前奏猜歌：</b>每題只播音樂開頭前 5 秒，答對分數 ×2（最後一首不再另外 ×2）；前奏從 0 秒開始播，計時等音樂真的開始播才起跑，播滿 5 秒才進思考期。難度不影響前奏長度，一律 5 秒。</p>
+    <p class="muted"><b>闖關模式：</b>共 10 關，每關 5 首，達標才能過關（目標 2000–4250 分），過關解鎖下一關。闖關成績暫不進正式榜（關卡目前由前端選擇，伺服器無法驗證是否真的通過上一關），遊玩與解鎖功能照常。</p>
+    <p class="muted"><b>極限猜歌：</b>每題只播 iTunes 30 秒試聽開頭的 5 秒，答對分數 ×2（最後一首不再另外 ×2）；試聽不保證是歌曲真正的開頭，所以不叫前奏猜歌了。計時等音樂真的開始播才起跑，播滿 5 秒才進思考期。難度不影響長度，一律 5 秒。</p>
     <p class="muted"><b>錯題複習：</b>用錯題本裡的歌出題（最多 10 首），不計入共用排行榜、不影響段位／成就；沒有隨機事件、最後一首沒有雙倍；答題期間同樣藏封面，播完留思考／打字時間。錯題少於 4 首時，有幾首錯題就出幾個選項。</p>
     <p class="muted"><b>🏁 衝分賽：</b>房間裡開一局 10 分鐘限時賽，按開始後 10 分鐘內在房間玩的分數都會進「最近 10 分鐘房間榜」，榜單每 30 秒刷新，時間到就結算，10 分鐘內誰分數最高誰贏；衝分賽中一題接一題，答完立刻出下一題，沒有延遲；不開小比賽也沒關係，房間榜本來就有今日最高分。</p>
+    <p class="muted"><b>⚔️ 好友挑戰：</b>結果頁按「生成挑戰連結」，把連結傳給朋友；朋友打開連結或在首頁輸入 8 碼挑戰碼，就能用同一組題目、同一順序、同一難度與作答方式挑戰你。挑戰頁會顯示原玩家成績 vs 挑戰者成績，誰贏一目了然；挑戰沒有期限，同一挑戰每人只算第一次完成的那局（重玩可以玩、看自己的成績，但不進排行榜、不再給經驗值）；第一次挑戰的成績進正常排行榜、經驗值照原局模式算。</p>
     <h3>分數怎麼算</h3>
-    <p class="muted">答對基礎分 = 1000 − 秒數 × 25（最低 500 分，秒數從音樂開始算到你作答）；聽長一點第一次 ×0.6、第二次 ×0.35；打字 ×1.6；雙倍題 ×2、極速題 ×1.5、最後一首 ×2（生存、複習、前奏模式除外）；隨機事件只出現在經典、生存、闖關模式；連擊每首 +100（上限 300）；地獄答錯 −200。道具每局各 1 個：刪去一半、免費延長、換一首。</p>
+    <p class="muted">答對基礎分 = 1000 − 秒數 × 25（最低 500 分，秒數從音樂開始算到你作答）；聽長一點第一次 ×0.6、第二次 ×0.35；打字 ×1.6；雙倍題 ×2、極速題 ×1.5、最後一首 ×2（生存、複習、極限模式除外）；隨機事件只出現在經典、生存、闖關模式；連擊每首 +100（上限 300）；地獄答錯 −200。道具每局各 1 個：刪去一半、免費延長、換一首。</p>
+    <h3>段位怎麼升（經驗值）</h3>
+    <p class="muted">段位看累積經驗值，不看單局分數：初入樂壇 0／旋律新秀 1000／金曲達人 2500／實力唱將 5000／殿堂歌王 8000／華語樂神 12000 經驗值。經驗值由伺服器在結算時算，公式：答對題數 × 10 × 難度加權（輕鬆 1.0／普通 1.2／地獄 1.5）× 模式加權（經典 1.0／每日 1.0／生存 1.2／闖關 1.0／極限 1.5／同步 1.0）＋ 完成一局 10 ＋ 答對率加成（全對 +20／80% 以上 +10／50% 以上 +5）。例如經典・普通 10/10 得 150 經驗值，每日・普通 5/5 得 90，同步・普通 8/10 得 116。複習不給經驗值。我的戰績頁看得到目前段位、累積經驗值和距離下一段位的進度；結果頁會顯示本局得了多少經驗值，升級時會提示。段位沒有排行榜，只看自己的進度。</p>
+    <h3>我的戰績怎麼算（伺服器戰績）</h3>
+    <p class="muted">「我的戰績」頁的伺服器戰績只用伺服器驗證過的成績（正式榜上的成績）算：場次是上榜的局數，答對率是全部答對題數 ÷ 全部題數（不是每局答對率再平均），最高分是單局最高分，平均分是全部局數的平均分。擅長歌手／類別要該歌手／類別至少玩過 3 局才列入，先比答對率、再比局數，各取前 3 名；歌手只看單一歌手出的局，類別是複選局同時計入每個選到的類別。進步趨勢是最近 8 個台北週（週一到週日），每週的平均答對率與平均分，沒玩的週補 0 局。戰績頁下面另外有一份「本機紀錄」，是這台裝置瀏覽器自己記的局數與總分，換裝置或清瀏覽器資料就會歸零，跟伺服器戰績分開看，不要混在一起。闖關與複習不上榜，所以不計入伺服器戰績的場次（闖關照常給經驗值）。</p>
+    <h3>每週歌王怎麼選</h3>
+    <p class="muted">每週一 00:00 台北時間結算上一週：固定比經典・普通・選擇題・全部金曲・全站，每人只取最佳一局（先比答對率、再比總分，同分取最早），冠軍得「本週歌王」稱號，前三名有 🥇🥈🥉。只取最佳一局，所以多玩幾局不會多拿冠軍，比的是最佳一局的實力；每週競賽結束就重新計算，但歷史成就與歷代冠軍保留、不清除，結算過的週冠軍會留在「歷代歌王名人堂」。本週還沒結束時看到的冠軍只是暫定，週一結算後才正式寫入名人堂。</p>
     <h3>排行榜怎麼排</h3>
     <p class="muted">先比答對率（答對題數 ÷ 總題數），答對率相同再比總分，同分取最早那局；一個名字只留最高分那一局。排行榜可以照歌手（例如周杰倫榜）或年代（例如 1990s 榜）篩選，榜首會顯示今日冠軍；一次只看一種榜，點上面切換全站榜／房間榜／歌手榜／年代榜／每日冠軍。</p>
     <h3>房間、圖鑑與其他</h3>
@@ -385,11 +483,26 @@ body.in-game .wrap{padding:8px}
   </div>
 </section>
 
+<!-- ============ 好友挑戰（單獨一頁） ============ -->
+<section id="tab-challenge" class="hidden">
+  <div class="card">
+    <p style="text-align:left;margin:0"><button class="btn ghost small" id="back-home-challenge">← 回首頁</button></p>
+    <h2>⚔️ 好友挑戰</h2>
+    <p class="muted" id="challenge-page-msg">還沒打開任何挑戰：在首頁「好友挑戰」輸入 8 碼挑戰碼，或直接打開朋友傳來的挑戰連結。</p>
+    <div id="challenge-origin"></div>
+    <div id="challenge-attempts"></div>
+    <p style="text-align:center"><button class="btn hidden" id="challenge-start-btn">▶ 開始挑戰（同一組題目）</button></p>
+    <p class="muted" id="challenge-start-msg" style="text-align:center"></p>
+    <p class="muted">規則：挑戰題目、順序、難度、作答方式都跟原局一模一樣；挑戰沒有期限，任何時間都能玩；同一挑戰每人只算第一次完成的那局（重玩可以玩、看自己的成績，但不進排行榜、不再給經驗值）；第一次挑戰的成績進正常排行榜、經驗值照原局模式算；原玩家不能挑戰自己的局；挑戰局不能自動換題（要跟原局同一組題目，播不出來請重新整理續玩）。</p>
+  </div>
+</section>
+
 <!-- ============ 排行榜 ============ -->
 <section id="tab-board" class="hidden">
   <div class="card">
     <h2>🏆 共用排行榜</h2>
-    <p class="muted">排行規則：先比答對率（答對 ÷ 總題數），再比總分，同分取最早那局；一個名字只留最高分那一局（先依期間／模式篩選再去重）。分數算法：基礎分 1000 − 秒數 × 25（最低 500），打字 ×1.6，雙倍 ×2，極速 ×1.5，最後一首 ×2（生存、複習、前奏模式除外），隨機事件只出現在經典、生存、闖關模式，連擊 +100／首（上限 300）。</p>
+    <p class="muted">排行規則：正式榜只收伺服器驗證過的成績（分數由伺服器判分、結算時直接寫入）；不同模式、難度、打字／選擇、出題範圍、指定歌手／全部歌手各自是不同的榜，預設看「經典・普通・選擇題・全部金曲」。歌手／類別複選時，只有組合完全相同的局才排進同一張榜（例如周杰倫＋五月天不會混進周杰倫單人榜，華語＋粵語不會混進華語單一榜）；全部歌手／全部金曲的局只進全站榜。生存先比答對題數、闖關先比最高通關關卡、其他先比答對率，再比總分，同分取最早那局；一位玩家只留最高分那一局。同步榜依題數分開（5／10／15／20 首各一張榜，預設看 10 首），不同題數的局不再混榜。闖關成績暫不進正式榜（伺服器無法驗證關卡是否真的解鎖，遊玩與解鎖功能照常）。分數算法：基礎分 1000 − 秒數 × 25（最低 500），打字 ×1.6，雙倍 ×2，極速 ×1.5，最後一首 ×2（生存、複習、極限模式除外），隨機事件只出現在經典、生存、闖關模式，連擊 +100／首（上限 300）。</p>
+    <p class="muted">舊版紀錄：2026-12-11 P0 改版前的成績（未經伺服器驗證）不會刪除，點下面「舊版紀錄」可以看；舊成績不會自動歸給任何新玩家。</p>
     <p class="muted">一次只看一種榜，點上面切換：</p>
     <div class="pills" id="view-pills">
       <button class="pillbtn on" data-view="all">全站榜</button>
@@ -404,8 +517,9 @@ body.in-game .wrap{padding:8px}
       <div id="champion-detail" style="text-align:center"></div>
     </div>
     <div id="artist-filter-wrap" class="hidden">
-      <h3>選一位歌手，只看他的榜</h3>
-      <select id="artist-filter" style="width:100%"><option value="">請選一位歌手</option></select>
+      <h3>選歌手（可複選），只看這個組合的榜</h3>
+      <select id="artist-filter" multiple size="6" style="width:100%"></select>
+      <p class="muted">可複選多位歌手：選了「周杰倫＋五月天」，就只看這兩位歌手一起出的局，不會混進周杰倫單人榜；只選一位，就是那位歌手的單人榜。</p>
     </div>
     <div id="era-filter-wrap" class="hidden">
       <h3>選一個年代，只看那個年代的榜</h3>
@@ -424,12 +538,41 @@ body.in-game .wrap{padding:8px}
       <button class="pillbtn" data-period="week">最近 7 天</button>
     </div>
     <div class="pills" id="mode-pills" style="margin-top:8px">
-      <button class="pillbtn on" data-mode="">全部模式</button>
-      <button class="pillbtn" data-mode="classic">經典</button>
+      <button class="pillbtn" data-mode="">全部模式</button>
+      <button class="pillbtn on" data-mode="classic">經典</button>
       <button class="pillbtn" data-mode="daily">每日</button>
       <button class="pillbtn" data-mode="survival">生存</button>
       <button class="pillbtn" data-mode="campaign">闖關</button>
-      <button class="pillbtn" data-mode="prelude">前奏</button>
+      <button class="pillbtn" data-mode="prelude">極限</button>
+      <button class="pillbtn" data-mode="sync">同步</button>
+    </div>
+    <div class="pills hidden" id="sync-count-pills" style="margin-top:8px">
+      <span class="muted">同步題數：</span>
+      <button class="pillbtn" data-synccount="5">5 首</button>
+      <button class="pillbtn on" data-synccount="10">10 首</button>
+      <button class="pillbtn" data-synccount="15">15 首</button>
+      <button class="pillbtn" data-synccount="20">20 首</button>
+    </div>
+    <div class="pills" id="diff-pills" style="margin-top:8px">
+      <button class="pillbtn" data-diff="">全部難度</button>
+      <button class="pillbtn" data-diff="easy">輕鬆</button>
+      <button class="pillbtn on" data-diff="normal">普通</button>
+      <button class="pillbtn" data-diff="hell">地獄</button>
+    </div>
+    <div class="pills" id="answer-pills" style="margin-top:8px">
+      <button class="pillbtn" data-answer="">全部作答</button>
+      <button class="pillbtn on" data-answer="choice">選擇題</button>
+      <button class="pillbtn" data-answer="typing">打字</button>
+    </div>
+    <div style="margin-top:8px">
+      <label class="muted">出題範圍（可複選）：</label>
+      <select id="cats-filter" multiple size="4" style="width:100%"></select>
+      <p class="muted">可複選多個範圍：選了「華語＋粵語」，就只看這兩個範圍一起出的局，不會混進華語單一榜；只選「全部金曲」，就是全部金曲的局。</p>
+    </div>
+    <div class="pills" id="verified-pills" style="margin-top:8px">
+      <button class="pillbtn on" data-verified="1">正式榜</button>
+      <button class="pillbtn" data-verified="0">舊版紀錄</button>
+      <button class="pillbtn" data-verified="all">全部成績</button>
     </div>
     </div>
     <div class="podium" id="podium"></div>
@@ -439,10 +582,38 @@ body.in-game .wrap{padding:8px}
   </div>
 </section>
 
+<!-- ============ 每週歌王（P5，單獨一頁） ============ -->
+<section id="tab-weekly" class="hidden">
+  <div class="card">
+    <p style="text-align:left;margin:0"><button class="btn ghost small" id="back-home-weekly">← 回首頁</button></p>
+    <h2>👑 每週歌王</h2>
+    <p class="muted">每週一 00:00 台北時間結算上一週：固定比經典・普通・選擇題・全部金曲・全站，每人只取最佳一局（先比答對率、再比總分，同分取最早），冠軍得「本週歌王」稱號，前三名有 🥇🥈🥉；比的是最佳一局的實力，不是誰玩最多局。每週競賽結束就重新計算，歷史成就與歷代冠軍保留、不清除。</p>
+    <p style="text-align:center">
+      <button class="btn ghost small" id="weekly-prev">← 上一週</button>
+      <b id="weekly-label" style="margin:0 8px">本週</b>
+      <button class="btn ghost small" id="weekly-next">下一週 →</button>
+    </p>
+    <p id="weekly-champion" style="text-align:center;font-weight:700;font-size:20px">本週歌王載入中……</p>
+    <div id="weekly-detail" style="text-align:center"></div>
+    <div class="podium" id="weekly-podium"></div>
+    <div id="weekly-board">載入中……</div>
+    <h3>🏆 歷代歌王名人堂</h3>
+    <p class="muted">每一週結算後，冠軍會留在這裡；本週還沒結束，冠軍只是暫定、不會先寫進名人堂。</p>
+    <div id="weekly-hall">載入中……</div>
+  </div>
+</section>
+
 <!-- ============ 我的戰績 ============ -->
 <section id="tab-stats" class="hidden">
   <div class="card">
     <h2>我的戰績</h2>
+    <h3>伺服器戰績（已驗證的成績）</h3>
+    <div id="server-stats-body">載入中……</div>
+    <h3>進步趨勢（最近 8 週）</h3>
+    <div id="trend-body"></div>
+    <h3>最近成績（伺服器戰績）</h3>
+    <div id="history-body"></div>
+    <h3>本機紀錄（只存在這台裝置）</h3>
     <div id="stats-body">載入中……</div>
     <h3>段位</h3>
     <div id="rank-body"></div>
@@ -477,6 +648,8 @@ body.in-game .wrap{padding:8px}
 <nav class="nav">
   <button data-tab="home" class="on">首頁</button>
   <button data-tab="board">排行榜</button>
+  <button data-tab="weekly">每週歌王</button>
+  <button data-tab="challenge">好友挑戰</button>
   <button data-tab="stats">我的戰績</button>
   <button data-tab="wrong">錯題本</button>
   <button data-tab="atlas">圖鑑</button>
@@ -493,6 +666,30 @@ function todayTaipei(){return new Date(Date.now()+8*3600*1000).toISOString().sli
 function store(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 function read(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 async function api(path,opt){const r=await fetch(path,opt);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||("請求失敗 "+r.status));return d;}
+/* ================= 玩家身分（P0） ================= */
+/* 玩家 ID + session token 存在瀏覽器 localStorage。token 是伺服器簽發的 256-bit 隨機值，
+   伺服器端只存雜湊；每次開局／作答／結算都要帶 player_id + token，伺服器驗證配對才放行。
+   暱稱只是顯示名，可以改，戰績跟著 player_id。換裝置＝新玩家 ID（本次不做帳號綁定）。
+   注意：token 被偷走仍可冒用，這是無密碼架構的固有限制，不是登入驗證。 */
+function getPlayer(){const pid=read("cgw-player-id",""),tok=read("cgw-session-token","");return (pid&&tok)?{player_id:pid,session_token:tok}:null;}
+async function ensurePlayer(){
+  let p=getPlayer();if(p)return p;
+  const d=await api("/api/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:read("cgw-name","")||""})});
+  store("cgw-player-id",d.player_id);store("cgw-session-token",d.session_token);return d;
+}
+function authBody(extra){const p=getPlayer()||{};return Object.assign({player_id:p.player_id||"",session_token:p.session_token||""},extra||{});}
+/* 帶身分的請求：403 表示 token 失效／過期，就清掉舊身分、重建一次再試一次。 */
+async function apiAuth(path,body){
+  try{return await api(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(authBody(body))});}
+  catch(e){
+    if(/身分驗證失敗/.test(e.message||"")){
+      try{localStorage.removeItem("cgw-player-id");localStorage.removeItem("cgw-session-token");}catch(_){}
+      await ensurePlayer();
+      return await api(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(authBody(body))});
+    }
+    throw e;
+  }
+}
 
 /* ================= 設定 ================= */
 const CATS=[["all","全部金曲"],["mandarin","華語"],["taiwanese","台語"],["cantonese","粵語"],["western","西洋"],["jpkp","日韓"],["ost","影視主題曲"],["anime","動漫"],["rock","搖滾"],["rap","饒舌"],["love","情歌 / 婚禮"],["cheer","勵志打氣"],["duet","合唱對唱"],["idol","男團女團偶像"]];
@@ -502,24 +699,25 @@ const MODES=[
  {id:"daily",name:"每日挑戰",desc:"每天同組 5 首・拚排行榜",count:5},
  {id:"survival",name:"生存模式",desc:"3 條命・答錯扣命，最多 20 首",count:20},
  {id:"campaign",name:"闖關模式",desc:"10 關・達標才能過關",count:5},
- {id:"prelude",name:"前奏猜歌",desc:"只播前 5 秒・答對 ×2",count:10}];
+ {id:"prelude",name:"極限猜歌",desc:"只播試聽開頭 5 秒・答對 ×2",count:10}];
 const CAMPAIGN_TARGETS=[2000,2250,2500,2750,3000,3250,3500,3750,4000,4250];
 const MODE_INTROS={
  classic:"經典模式：共 10 首，道具＋隨機事件都會出現。答對基礎分最高 1000 分，答越快越高；連擊每首 +100（上限 300）；最後一首 ×2。",
  daily:"每日挑戰：每天同組 5 首，在相同設定下，同一天全台玩家都是同一組題目，拚的是當天排行榜；沒有隨機事件。",
  survival:"生存模式：3 條命，答錯扣 1 條命，最多 20 首；每答對 10 首多 1 條命（最多 5 條）；答對越多，每題片段越短；最後一首沒有雙倍。",
  campaign:"闖關模式：共 10 關，每關 5 首，達標才能過關（目標 2000–4250 分），過關解鎖下一關。",
- prelude:"前奏猜歌：每題只播音樂開頭前 5 秒，答對分數 ×2（最後一首不再另外 ×2）；前奏從 0 秒開始播，計時等音樂真的開始播才起跑，播滿 5 秒才進思考期。"};
+ prelude:"極限猜歌：每題只播 iTunes 30 秒試聽開頭的 5 秒，答對分數 ×2（最後一首不再另外 ×2）；試聽不保證是歌曲真正的開頭，所以改叫極限猜歌。計時等音樂真的開始播才起跑，播滿 5 秒才進思考期。"};
 function updateModeIntro(){
   let t=MODE_INTROS[selMode]||"";
   const clipBase=selMode==="prelude"?5:{easy:25,normal:15,hell:10}[selDiff];
   t+=selMode==="prelude"
-    ?`　每題只播前 5 秒（前奏從 0 秒開始播，播滿 5 秒才進思考期）。`
+    ?`　每題只播試聽開頭 5 秒（從 0 秒開始播，播滿 5 秒才進思考期；試聽不保證是歌曲真正的開頭）。`
     :`　每題片段 ${clipBase} 秒（輕鬆 25／普通 15／地獄 10 秒）。`;
   if(selMode==="campaign")t+=`　你現在選第 ${selLevel} 關，目標 ${CAMPAIGN_TARGETS[selLevel-1]} 分。`;
   $("mode-intro").textContent=t;
 }
-const RANKS=[[0,"新手聽眾"],[5000,"耳熟能詳"],[15000,"KTV 常客"],[30000,"華語通"],[60000,"曲庫達人"],[100000,"猜歌王"]];
+/* P3 段位（經驗值區間，與伺服器 XP_RANKS 一致；經驗值與單局分數分開算） */
+const RANKS=[[0,"初入樂壇"],[1000,"旋律新秀"],[2500,"金曲達人"],[5000,"實力唱將"],[8000,"殿堂歌王"],[12000,"華語樂神"]];
 const ACH=[
  ["first","初試啼聲","完成 1 局"],["perfect","全對王者","單局全對"],["combo7","七連擊","單局連擊達 7"],["combo10","十連擊傳說","單局連擊達 10"],
  ["score3000","三千分俱樂部","單局 3000 分以上"],["score5000","五千分大師","單局 5000 分以上"],["games10","十局老手","累計玩 10 局"],["games50","五十局鐵粉","累計玩 50 局"],
@@ -576,9 +774,9 @@ function updateRoomUI(){
   const hints={
     all:"正在看全站排行榜（只看沒加入房間的分數，房間分數不會出現在這裡）。",
     room:inRoom?`正在看房間 ${myRoom} 的排行榜，只跟房間裡的人比。`:"你還沒加入房間，先建立或加入一個房間，才能看房間榜。",
-    artist:boardArtist?`正在看 ${boardArtist}榜。`:"請先選一位歌手，只看他的榜。",
+    artist:boardArtists.length?`正在看 ${boardArtists.join("＋")}${boardArtists.length>1?"組合":""}榜。`:"請先選歌手（可複選），只看這個組合的榜。",
     era:boardEra?`正在看 ${(YEARS.find(y=>y[0]===boardEra)||[])[1]}榜。`:"請先選一個年代，只看那個年代的榜。",
-    champion:"只看今日冠軍，隔天重新比。"+(championFrom==="room"&&myRoom?`（房間 ${myRoom}）`:championFrom==="artist"&&boardArtist?`（${boardArtist}榜）`:championFrom==="era"&&boardEra?`（${(YEARS.find(y=>y[0]===boardEra)||[])[1]}榜）`:"（全站）")};
+    champion:"只看今日冠軍，隔天重新比。"+(championFrom==="room"&&myRoom?`（房間 ${myRoom}）`:championFrom==="artist"&&boardArtists.length?`（${boardArtists.join("＋")}榜）`:championFrom==="era"&&boardEra?`（${(YEARS.find(y=>y[0]===boardEra)||[])[1]}榜）`:"（全站）")};
   $("board-scope-hint").textContent=hints[boardView]||hints.all;
 }
 async function copyText(t,msg){
@@ -605,7 +803,7 @@ $("copy-room-link-btn").addEventListener("click",()=>{if(myRoom)copyText(roomSha
 document.querySelectorAll("#view-pills .pillbtn").forEach(b=>b.addEventListener("click",()=>{
   // 切到每日冠軍時，記住切過來之前正在看哪種榜，冠軍就看那個範圍的（例如房間榜切過來就是房間今日冠軍）
   if(b.dataset.view==="champion"&&boardView!=="champion")championFrom=boardView;
-  boardView=b.dataset.view;store("cgw-board-view",boardView);store("cgw-champion-from",championFrom);updateRoomUI();loadBoard();loadHomeTop5();
+  boardView=b.dataset.view;boardScopeKey="";store("cgw-board-view",boardView);store("cgw-champion-from",championFrom);updateRoomUI();loadBoard();loadHomeTop5();
 }));
 
 /* ================= 回報問題／建議 ================= */
@@ -665,13 +863,16 @@ applyTheme(read("cgw-theme","light")==="dark"?"dark":"light");
 /* ================= 導覽 ================= */
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>{
   document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("on"));b.classList.add("on");
-  ["home","board","stats","wrong","atlas","howto"].forEach(t=>$( "tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
+  ["home","board","weekly","challenge","stats","wrong","atlas","howto"].forEach(t=>$( "tab-"+t).classList.toggle("hidden",t!==b.dataset.tab));
   if(b.dataset.tab==="board")loadBoard();
+  if(b.dataset.tab==="weekly")loadWeekly();
   if(b.dataset.tab==="stats")renderStats();
   if(b.dataset.tab==="wrong")renderWrong();
   if(b.dataset.tab==="atlas")renderAtlas();
 }));
 $("goto-board").addEventListener("click",()=>document.querySelector('.nav button[data-tab="board"]').click());
+$("goto-weekly").addEventListener("click",()=>document.querySelector('.nav button[data-tab="weekly"]').click());
+$("back-home-weekly").addEventListener("click",()=>document.querySelector('.nav button[data-tab="home"]').click());
 $("goto-howto").addEventListener("click",()=>document.querySelector('.nav button[data-tab="howto"]').click());
 $("back-home-howto").addEventListener("click",()=>document.querySelector('.nav button[data-tab="home"]').click());
 $("back-home-howto-2").addEventListener("click",()=>document.querySelector('.nav button[data-tab="home"]').click());
@@ -747,16 +948,22 @@ $("adv-toggle").addEventListener("click",()=>{
 $("name-input").addEventListener("input",e=>{store("cgw-name",e.target.value.trim());});
 
 /* ================= 排行榜 ================= */
-let boardPeriod="all",boardMode="",boardArtist=read("cgw-board-artist","")||"",boardEra=read("cgw-board-era","")||"";
+/* P0 排行榜預設：正式榜（verified=1）、經典模式、普通難度、選擇題，不再全部模式混在一起。 */
+let boardPeriod="all",boardMode="classic",boardDiff="normal",boardAnswer="choice",boardVerified="1",boardArtists=read("cgw-board-artists",[])||[],boardEra=read("cgw-board-era","")||"",boardCats=read("cgw-board-cats","")||"all",boardScopeKey=""; // boardScopeKey：結果頁「只看這局組合的榜」用的 scope_key，換任何篩選就清掉
+/* 舊版歌手榜只存一位歌手字串（cgw-board-artist），第一次讀到就轉成陣列 */
+try{if(typeof boardArtists==="string")boardArtists=boardArtists?[boardArtists]:[];const _oldA=read("cgw-board-artist","");if(_oldA&&!boardArtists.length)boardArtists=[_oldA];}catch(e){boardArtists=[];}
+let boardSyncCount=[5,10,15,20].includes(read("cgw-board-sync-count",10))?read("cgw-board-sync-count",10):10; // P2 結案：同步榜依題數分開，預設 10 首
+function syncCountUI(){const w=$("sync-count-pills");if(!w)return;w.classList.toggle("hidden",boardMode!=="sync");document.querySelectorAll("#sync-count-pills .pillbtn").forEach(x=>x.classList.toggle("on",+x.dataset.synccount===boardSyncCount));}
 async function loadBoard(){
+  syncCountUI();
   updateRoomUI();
   $("board-detail").innerHTML="";
   // 每日冠軍：只顯示今日冠軍，不顯示其他榜的表格
   if(boardView==="champion"){loadChampion();return;}
   // 歌手榜：沒選歌手時不列出所有歌手榜，只提示選一位
-  if(boardView==="artist"&&!boardArtist){
+  if(boardView==="artist"&&!boardArtists.length){
     $("podium").innerHTML="";
-    $("board-body").innerHTML=`<div class="empty"><div class="trophy">🎤</div><p>請先選一位歌手，只看他的榜。</p></div>`;
+    $("board-body").innerHTML=`<div class="empty"><div class="trophy">🎤</div><p>請先選歌手（可複選），只看這個組合的榜。</p></div>`;
     return;
   }
   // 年代榜：沒選年代時只提示選一個年代
@@ -765,26 +972,52 @@ async function loadBoard(){
     $("board-body").innerHTML=`<div class="empty"><div class="trophy">📅</div><p>請先選一個年代，只看那個年代的榜。</p></div>`;
     return;
   }
-  if(boardView==="room"&&!myRoom){
+  if(boardView==="room"&&!myRoom&&!(boardMode==="sync"&&SYNC&&SYNC.room_code)){
     $("podium").innerHTML="";
     $("board-body").innerHTML=`<div class="empty"><div class="trophy">🏠</div><p>你還沒加入房間，先建立或加入一個房間，才能看房間榜。</p></div>`;
     return;
   }
   try{
-    const roomQ=(boardView==="room"&&myRoom)?`&room=${myRoom}`:"";
-    const aQ=(boardView==="artist"&&boardArtist)?`&artist=${encodeURIComponent(boardArtist)}`:"";
-    const eQ=(boardView==="era"&&boardEra)?`&era=${boardEra}`:"";
-    const d=await api(`/api/leaderboard?period=${boardPeriod}${boardMode?"&mode="+boardMode:""}${roomQ}${aQ}${eQ}`);
+    const d=await api(`/api/leaderboard?${boardQuery()}`);
     renderBoard(d.leaderboard||[]);
   }catch(e){$("board-body").innerHTML=`<p class="muted">排行榜讀不到：${esc(e.message)}，請按重新整理再試。</p>`;}
 }
 function championQuery(){
-  // 每日冠軍的範圍：切到冠軍頁之前正在看的那種榜；房間／歌手／年代沒選好就退回全站
-  if(championFrom==="room"&&myRoom)return `?room=${myRoom}`;
-  if(championFrom==="artist"&&boardArtist)return `?artist=${encodeURIComponent(boardArtist)}`;
-  if(championFrom==="era"&&boardEra)return `?era=${boardEra}`;
-  return "";
+  // 每日冠軍的範圍：切到冠軍頁之前正在看的那種榜；房間／歌手／年代沒選好就退回全站。
+  // P0 收尾：冠軍也要跟著目前選的模式／難度／作答方式／出題範圍走，否則不同設定的成績會混進同一個冠軍榜。
+  const base=`mode=${boardMode}&difficulty=${boardDiff}&answer_mode=${boardAnswer}&categories=${encodeURIComponent(boardCats)}${boardMode==="sync"?`&question_count=${boardSyncCount}`:""}`;
+  if(championFrom==="room"&&myRoom)return `?${base}&room=${myRoom}&verified=1`;
+  if(boardScopeKey)return `?${base}&scope_key=${encodeURIComponent(boardScopeKey)}&verified=1`;
+  if(championFrom==="artist"&&boardArtists.length)return `?${base}&artists=${encodeURIComponent(boardArtists.join(","))}&verified=1`;
+  if(championFrom==="era"&&boardEra)return `?${base}&era=${boardEra}&verified=1`;
+  return `?${base}&verified=1`;
 }
+/* P0 排行榜查詢參數：模式＋難度＋作答方式＋出題範圍＋正式／舊版＋範圍（主榜只看全部歌手／全部年代／全部金曲的局）。 */
+function boardQuery(){
+  // P1：選了某局的組合（結果頁「只看這局組合的榜」）時，用 scope_key 完全比對，
+  // 不再用歌手／類別／年代個別篩選；換任何篩選就清掉它（各篩選的事件處理裡）。
+  if(boardScopeKey){
+    const roomQ=boardMode==="sync"?((SYNC&&SYNC.room_code)?`&room=${SYNC.room_code}`:""):((boardView==="room"&&myRoom)?`&room=${myRoom}`:"");
+    return `period=${boardPeriod}${boardMode?`&mode=${boardMode}`:""}${boardDiff?`&difficulty=${boardDiff}`:""}${boardAnswer?`&answer_mode=${boardAnswer}`:""}&scope_key=${encodeURIComponent(boardScopeKey)}&verified=${boardVerified}${roomQ}${boardMode==="sync"?`&question_count=${boardSyncCount}`:""}`;
+  }
+  const roomQ=boardMode==="sync"?((SYNC&&SYNC.room_code)?`&room=${SYNC.room_code}`:""):((boardView==="room"&&myRoom)?`&room=${myRoom}`:"");
+  const aQ=(boardView==="artist"&&boardArtists.length)?`&artists=${encodeURIComponent(boardArtists.join(","))}`:"";
+  const eQ=(boardView==="era"&&boardEra)?`&era=${boardEra}`:"";
+  const scopeQ=(boardView==="all"||boardView==="room")?"&scope=all":"";
+  const dQ=boardDiff?`&difficulty=${boardDiff}`:"";
+  const anQ=boardAnswer?`&answer_mode=${boardAnswer}`:"";
+  const cQ=`&categories=${encodeURIComponent(boardCats)}`;
+  return `period=${boardPeriod}${boardMode?`&mode=${boardMode}`:""}${dQ}${anQ}${cQ}&verified=${boardVerified}${roomQ}${aQ}${eQ}${scopeQ}${boardMode==="sync"?`&question_count=${boardSyncCount}`:""}`;
+}
+function boardCatsList(){return boardCats==="all"?["all"]:boardCats.split(",").filter(Boolean);}
+function renderCatsFilter(){
+  const sel=$("cats-filter");
+  if(!sel)return;
+  const cur=boardCatsList();
+  sel.innerHTML=CATS.map(([id,l])=>`<option value="${id}" ${cur.includes(id)?"selected":""}>${l}</option>`).join("");
+}
+/* P1：出題範圍可複選（多選下拉），選了複選組合就只看該組合的榜；選「全部金曲」或全不選就回到全部金曲。 */
+$("cats-filter").addEventListener("change",e=>{boardScopeKey="";const v=[...e.target.selectedOptions].map(o=>o.value);boardCats=(v.includes("all")||!v.length)?"all":[...new Set(v)].sort().join(",");store("cgw-board-cats",boardCats);renderCatsFilter();loadBoard();loadHomeTop5();});
 async function loadChampion(){
   // 每日冠軍頁專用：只顯示今日冠軍，不跟其他榜混在一起
   try{
@@ -794,7 +1027,7 @@ async function loadChampion(){
       ?`👑 今日冠軍（${d.date}）：${c.name}`
       :`今天還沒有人上榜，快來當今日冠軍！`;
     $("champion-detail").innerHTML=c
-      ?`<p style="font-size:26px;font-weight:800;margin:8px 0">${c.score.toLocaleString()} 分</p><p class="muted">${esc(c.mode)} · 答對 ${c.correct}/${c.total} · 先比答對率、再比總分${championFrom==="room"&&myRoom?` · 房間 ${myRoom}`:championFrom==="artist"&&boardArtist?` · ${boardArtist}榜`:championFrom==="era"&&boardEra?` · ${(YEARS.find(y=>y[0]===boardEra)||[])[1]}榜`:" · 全站"}</p>`
+      ?`<p style="font-size:26px;font-weight:800;margin:8px 0">${c.score.toLocaleString()} 分</p><p class="muted">${esc(c.mode)} · 答對 ${c.correct}/${c.total} · 先比答對率、再比總分${championFrom==="room"&&myRoom?` · 房間 ${myRoom}`:championFrom==="artist"&&boardArtists.length?` · ${esc(boardArtists.join("＋"))}榜`:championFrom==="era"&&boardEra?` · ${(YEARS.find(y=>y[0]===boardEra)||[])[1]}榜`:" · 全站"}</p>`
       :"";
   }catch(e){$("champion-banner").textContent="今日冠軍暫時讀不到。";$("champion-detail").innerHTML="";}
 }
@@ -810,7 +1043,7 @@ function boardPodiumHtml(rows){
 }
 function boardTableHtml(rows,withLike){
   return `<div class="table-scroll"><table><thead><tr><th>名次</th><th>名字</th><th>分數</th><th>答對</th><th>模式</th><th>日期</th>${withLike?"<th>讚／留言</th>":""}</tr></thead><tbody>${
-    rows.map(r=>`<tr class="${r.name===read("cgw-name","")?"me":""}"><td>${r.rank}</td><td>${esc(r.name)}</td><td>${r.score.toLocaleString()}</td><td>${r.correct}/${r.total}</td><td>${esc(r.mode)}</td><td>${esc((r.created_at||"").slice(0,10))}</td>${withLike?`<td><button class="btn ghost small" data-like="${r.id}">👍 ${r.likes||0}</button> <button class="btn ghost small" data-cmt="${r.id}" data-cmtname="${esc(r.name)}">💬 留言</button></td>`:""}</tr>`).join("")
+    rows.map(r=>`<tr class="${(r.player_id&&r.player_id===read("cgw-player-id",""))||r.name===read("cgw-name","")?"me":""}"><td>${r.rank}</td><td>${esc(r.name)}</td><td>${r.score.toLocaleString()}</td><td>${r.correct}/${r.total}</td><td>${esc(r.mode)}</td><td>${esc((r.created_at||"").slice(0,10))}</td>${withLike?`<td><button class="btn ghost small" data-like="${r.id}">👍 ${r.likes||0}</button> <button class="btn ghost small" data-cmt="${r.id}" data-cmtname="${esc(r.name)}">💬 留言</button></td>`:""}</tr>`).join("")
   }</tbody></table></div>`;
 }
 function renderBoard(rows){
@@ -868,22 +1101,35 @@ async function showComments(scoreId,scoreName){
 }
 /* 歌手榜／年代榜篩選 */
 function renderArtistFilter(){
-  $("artist-filter").innerHTML=`<option value="">請選一位歌手</option>`+ARTISTS.map(a=>`<option value="${esc(a)}" ${boardArtist===a?"selected":""}>${esc(a)}榜</option>`).join("");
+  $("artist-filter").innerHTML=ARTISTS.map(a=>`<option value="${esc(a)}" ${boardArtists.includes(a)?"selected":""}>${esc(a)}榜</option>`).join("");
 }
-$("artist-filter").addEventListener("change",e=>{boardArtist=e.target.value;store("cgw-board-artist",boardArtist);loadBoard();loadHomeTop5();});
+/* P1：歌手榜可複選（多選下拉），選了複選組合就只看該組合的榜。 */
+$("artist-filter").addEventListener("change",e=>{boardScopeKey="";boardArtists=[...e.target.selectedOptions].map(o=>o.value);store("cgw-board-artists",boardArtists);loadBoard();loadHomeTop5();});
 document.querySelectorAll("#era-pills .pillbtn").forEach(b=>b.addEventListener("click",()=>{
-  document.querySelectorAll("#era-pills .pillbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");boardEra=b.dataset.era;store("cgw-board-era",boardEra);loadBoard();loadHomeTop5();
+  document.querySelectorAll("#era-pills .pillbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");boardScopeKey="";boardEra=b.dataset.era;store("cgw-board-era",boardEra);loadBoard();loadHomeTop5();
 }));
 document.querySelectorAll("#period-pills .pillbtn").forEach(b=>b.addEventListener("click",()=>{
-  document.querySelectorAll("#period-pills .pillbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");boardPeriod=b.dataset.period;loadBoard();
+  document.querySelectorAll("#period-pills .pillbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");boardScopeKey="";boardPeriod=b.dataset.period;loadBoard();
 }));
 document.querySelectorAll("#mode-pills .pillbtn").forEach(b=>b.addEventListener("click",()=>{
-  document.querySelectorAll("#mode-pills .pillbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");boardMode=b.dataset.mode;loadBoard();
+  document.querySelectorAll("#mode-pills .pillbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");boardScopeKey="";boardMode=b.dataset.mode;loadBoard();
+}));
+document.querySelectorAll("#sync-count-pills .pillbtn").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#sync-count-pills .pillbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");boardSyncCount=+b.dataset.synccount;store("cgw-board-sync-count",boardSyncCount);loadBoard();loadHomeTop5();
+}));
+document.querySelectorAll("#diff-pills .pillbtn").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#diff-pills .pillbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");boardScopeKey="";boardDiff=b.dataset.diff;loadBoard();
+}));
+document.querySelectorAll("#answer-pills .pillbtn").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#answer-pills .pillbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");boardScopeKey="";boardAnswer=b.dataset.answer;loadBoard();
+}));
+document.querySelectorAll("#verified-pills .pillbtn").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#verified-pills .pillbtn").forEach(x=>x.classList.remove("on"));b.classList.add("on");boardScopeKey="";boardVerified=b.dataset.verified;loadBoard();
 }));
 $("refresh-board").addEventListener("click",loadBoard);
 async function loadHomeTop5(){
   // 首頁 Top 5 跟著目前選的榜走，只顯示一種榜的前 5 名
-  const titles={all:"🏆 全站榜 Top 5",room:"🏆 房間榜 Top 5",artist:boardArtist?`🏆 ${boardArtist}榜 Top 5`:"🏆 歌手榜 Top 5",era:boardEra?`🏆 ${(YEARS.find(y=>y[0]===boardEra)||[])[1]}榜 Top 5`:"🏆 年代榜 Top 5",champion:"👑 今日冠軍"};
+  const titles={all:"🏆 全站榜 Top 5",room:"🏆 房間榜 Top 5",artist:boardArtists.length?`🏆 ${boardArtists.join("＋")}榜 Top 5`:"🏆 歌手榜 Top 5",era:boardEra?`🏆 ${(YEARS.find(y=>y[0]===boardEra)||[])[1]}榜 Top 5`:"🏆 年代榜 Top 5",champion:"👑 今日冠軍"};
   $("home-top5-title").textContent=titles[boardView]||titles.all;
   try{
     if(boardView==="champion"){
@@ -892,13 +1138,11 @@ async function loadHomeTop5(){
       $("home-top5").innerHTML=c?`<p>👑 <b>${esc(c.name)}</b>　${c.score.toLocaleString()} 分（${esc(c.mode)} ${c.correct}/${c.total}）</p>`:"<p class='muted'>今天還沒有人上榜，快來當今日冠軍！</p>";
       return;
     }
-    if(boardView==="artist"&&!boardArtist){$("home-top5").innerHTML="<p class='muted'>請先到排行榜頁選一位歌手。</p>";return;}
+    if(boardView==="artist"&&!boardArtists.length){$("home-top5").innerHTML="<p class='muted'>請先到排行榜頁選歌手（可複選）。</p>";return;}
     if(boardView==="era"&&!boardEra){$("home-top5").innerHTML="<p class='muted'>請先到排行榜頁選一個年代。</p>";return;}
     if(boardView==="room"&&!myRoom){$("home-top5").innerHTML="<p class='muted'>還沒加入房間，先建立或加入一個房間。</p>";return;}
-    const roomQ=(boardView==="room"&&myRoom)?`&room=${myRoom}`:"";
-    const aQ=(boardView==="artist"&&boardArtist)?`&artist=${encodeURIComponent(boardArtist)}`:"";
-    const eQ=(boardView==="era"&&boardEra)?`&era=${boardEra}`:"";
-    const d=await api("/api/leaderboard?period=all"+roomQ+aQ+eQ);
+    const scopeKeyQ=boardScopeKey?`&scope_key=${encodeURIComponent(boardScopeKey)}`:"";
+    const d=await api(`/api/leaderboard?period=all${boardMode?`&mode=${boardMode}`:""}${boardDiff?`&difficulty=${boardDiff}`:""}${boardAnswer?`&answer_mode=${boardAnswer}`:""}${scopeKeyQ||`&categories=${encodeURIComponent(boardCats)}`}&verified=${boardVerified}${(boardView==="room"&&myRoom)?`&room=${myRoom}`:""}${(boardView==="artist"&&boardArtists.length)?`&artists=${encodeURIComponent(boardArtists.join(","))}`:""}${(boardView==="era"&&boardEra)?`&era=${boardEra}`:""}${(boardView==="all"||boardView==="room")&&!boardScopeKey?"&scope=all":""}${boardMode==="sync"?`&question_count=${boardSyncCount}`:""}`);
     const rows=(d.leaderboard||[]).slice(0,5);
     // 跟完整排行榜同一套樣式：頒獎台（前 3 名）＋表格（前 5 名），不再用純文字 <p> 列出
     $("home-top5").innerHTML=rows.length?`<div class="podium">${boardPodiumHtml(rows)}</div>`+boardTableHtml(rows,false):"<p class='muted'>還沒有人上榜，快來當第一名！</p>";
@@ -912,7 +1156,7 @@ const eqBox=$("eq");
 eqBox.innerHTML=Array.from({length:16},(_,i)=>`<i style="height:${20+((i*37)%70)}%;animation-delay:${i*0.07}s"></i>`).join("");
 
 function clipSeconds(){
-  if(G&&G.mode==="prelude")return 5; // 前奏猜歌：只播音樂開頭前 5 秒
+  if(G&&G.mode==="prelude")return 5; // 極限猜歌：只播試聽開頭 5 秒
   let s={easy:25,normal:15,hell:10}[selDiff];
   if(G&&G.mode==="survival") s=Math.max(3,s-Math.floor(G.correct/5));
   if(G&&G.event==="speed") s=Math.max(3,Math.floor(s/2));
@@ -923,40 +1167,71 @@ function isSprintActive(){
   // 衝分賽不是獨立模式，是在視窗內玩任何模式都算分，所以用這個時間判斷。
   return !!myRoom&&(read("cgw-sprint-until",0)||0)>Date.now();
 }
-function startGame(){
+async function startGame(){
   const name=$("name-input").value.trim();
   if(!name){$("name-hint").textContent="先取一個暱稱，你的分數才會上排行榜";$("name-input").focus();$("name-input").scrollIntoView({behavior:"smooth",block:"center"});return;}
   store("cgw-name",name);
   const mode=selMode;
-  const count=mode==="daily"?5:MODES.find(m=>m.id===mode).count;
   $("start-msg").textContent="正在向 iTunes 抓歌曲，請稍等……";
   // 兩個開始按鈕共用同一邏輯：抓歌期間兩個都鎖住，避免重複開局
   $("start-btn").disabled=true;const advBtn=$("adv-start-btn");if(advBtn)advBtn.disabled=true;
-  const yrRanges=selYears.has("all")?[]:[...selYears].map(id=>{const y=YEARS.find(v=>v[0]===id);return y?`${y[2]}-${y[3]}`:null;}).filter(Boolean);
-  const q=new URLSearchParams({
-    categories:[...selCats].join(","), artists:[...selArtists].join(","),
-    yearRanges:yrRanges.join(","),
-    count:String(count), mode
-  });
-  api("/api/questions?"+q.toString()).then(d=>{
-    G={questions:d.questions,idx:0,score:0,correct:0,combo:0,maxCombo:0,lives:3,level:1,
-       items:{half:1,extend:1,change:1},extendUsed:0,details:[],mode,total:d.questions.length,
-       startTime:Date.now(),event:"none"};
-    $("start-msg").textContent="";$("start-btn").disabled=false;const advBtn=$("adv-start-btn");if(advBtn)advBtn.disabled=false;
+  try{
+    // P0：開局改走伺服器 game session。伺服器出題、保存正確答案，
+    // 前端只拿到作答需要的欄位（question_id、試聽、封面、選項），拿不到正確答案。
+    await ensurePlayer();
+    const yrRanges=selYears.has("all")?[]:[...selYears].map(id=>{const y=YEARS.find(v=>v[0]===id);return y?`${y[2]}-${y[3]}`:null;}).filter(Boolean);
+    const scoreEra=(selYears.size===1&&!selYears.has("all"))?[...selYears][0]:"";
+    const d=await apiAuth("/api/games",{name,mode,
+      categories:[...selCats], artists:[...selArtists], yearRanges:yrRanges,
+      difficulty:selDiff, answer_mode:selAnswer, room:myRoom, campaign_level:selLevel,
+      era:scoreEra, sprint:isSprintActive()?1:0});
+    G={gameId:d.game_id,scopeKey:d.scope_key||"",challengeId:"",questions:d.questions,idx:d.next_index||0,score:d.score||0,correct:d.correct||0,combo:d.combo||0,maxCombo:d.max_combo||0,lives:d.lives!=null?d.lives:3,level:1,
+       items:d.items||{half:1,extend:1,change:1},extendUsed:0,extraSeconds:0,details:[],mode:d.mode,total:d.questions.length,
+       startTime:Date.now(),event:"none",difficulty:d.difficulty,answerMode:d.answer_mode};
+    // 每日挑戰會被伺服器鎖定設定，畫面上的難度／作答方式跟著伺服器走
+    selDiff=d.difficulty;selAnswer=d.answer_mode;
+    store("cgw-game",d.game_id);
+    $("start-msg").textContent="";$("start-btn").disabled=false;const advBtn2=$("adv-start-btn");if(advBtn2)advBtn2.disabled=false;
     // 遊戲專注單頁：隱藏首頁橫幅／說明／排行榜與導覽，只留遊戲卡
     document.body.classList.add("in-game");
     $("game-card").classList.remove("hidden");$("result-card").classList.add("hidden");
     window.scrollTo({top:0});
     startRound();
-  }).catch(e=>{$("start-msg").textContent="抓不到歌曲："+e.message+"，請檢查網路或換個範圍再試。";$("start-btn").disabled=false;const advBtn=$("adv-start-btn");if(advBtn)advBtn.disabled=false;});
+  }catch(e){
+    $("start-msg").textContent="開局失敗："+e.message+"，請檢查網路或換個範圍再試。";
+    $("start-btn").disabled=false;const advBtn3=$("adv-start-btn");if(advBtn3)advBtn3.disabled=false;
+  }
 }
 $("start-btn").addEventListener("click",startGame);
 $("adv-start-btn").addEventListener("click",startGame);
 
+async function tryReplaceQuestion(msg){
+  // P1：播放失敗自動換題（伺服器端換題，題目順序寫回 game_sessions，一局最多 3 次）。
+  // 還沒作答所以不扣分、不計答錯、不影響連擊；換不到（iTunes 連不上／已換 3 次）
+  // 就停在這題顯示原因，讓玩家自己按「換一首」道具或重新整理，不要自動跳過。
+  if(!G||G.answered||G._replacing)return;
+  // P4：挑戰局不能換題——換題會讓挑戰者玩到原局沒有的歌，「同一組題目」就破了。
+  // 播不出來時停在這題提示重新整理續玩（題目不變、進度保留）。
+  if(G.challengeId){$("round-msg").textContent="挑戰局不能換題（要跟原局同一組題目），播不出來請重新整理續玩，題目不變。";return;}
+  const q=G.questions[G.idx];if(!q)return;
+  G._replacing=true;
+  $("round-msg").textContent=msg||"這首試聽播不出來，正在換一題……";
+  try{
+    const d=await apiAuth(`/api/games/${G.gameId}/replace`,{question_id:q.question_id});
+    G.questions[G.idx]=d.question;
+    G._replacing=false;G._justReplaced=true;
+    clearInterval(G.timer);startRound();
+  }catch(e){
+    G._replacing=false;
+    $("round-msg").textContent="換題失敗："+e.message+"。可以按「換一首」道具換題，或重新整理再試。";
+  }
+}
 function startRound(){
   if(G&&G._nextTimer){clearTimeout(G._nextTimer);G._nextTimer=null;}
+  if(G&&G._playWatchdog){clearTimeout(G._playWatchdog);G._playWatchdog=null;}
+  if(G)G._replacing=false;
   const q=G.questions[G.idx];if(!q){finishGame();return;}
-  G.event=q.event||"none";G.extendUsed=0;G.answered=false;G.elapsed=0;
+  G.event=q.event||"none";G.extendUsed=0;G.extraSeconds=0;G.answered=false;G.elapsed=0;G._startPinged=false;
   G.clip=clipSeconds();G.left=G.clip;G.phase="clip";G.think=selAnswer==="typing"?20:5;G._timerStarted=false;G._timerToken=(G._timerToken||0)+1;
   updateProgressUI();
   updateScoreUI();
@@ -978,11 +1253,13 @@ function startRound(){
   const beginTimer=()=>{
     if(token!==G._timerToken||G._timerStarted)return;
     G._timerStarted=true;
-    $("round-msg").textContent="";
+    // P0：音樂真的開始播才跟伺服器打卡，伺服器用這個時間驗證作答秒數是否合理。
+    if(!G._startPinged&&G.gameId){G._startPinged=true;const _q=G.questions[G.idx];if(_q)apiAuth(`/api/games/${G.gameId}/start`,{question_id:_q.question_id}).catch(()=>{});}
+    $("round-msg").textContent=G._justReplaced?"已換一題（不扣分、不算答錯）。":"";G._justReplaced=false;
     G.timer=setInterval(()=>{
       if(token!==G._timerToken)return;
       if(G.phase==="clip"){
-        // 前奏（以及所有模式）都以 audio.currentTime 為準，不再用牆上時鐘每 0.1 秒硬扣：
+        // 極限（以及所有模式）都以 audio.currentTime 為準，不再用牆上時鐘每 0.1 秒硬扣：
         // 音訊還在載入／緩衝卡住時 currentTime 不會前進，計時就不會被吃掉；
         // 只有真的播了幾秒，已播秒數才算幾秒，播滿片段秒數才進思考期。
         // 試聽若提早播完（ended），currentTime 會停在總長，也視為播完。
@@ -997,28 +1274,29 @@ function startRound(){
       }else if(G.phase==="think"){
         // 思考／打字期音樂已停，沒有音訊時鐘可對，改用牆上時鐘倒數
         G.left-=0.1;
-        if(G.left<=0){clearInterval(G.timer);if(!G.answered)answer(null);}
+        if(G.left<=0){clearInterval(G.timer);if(!G.answered)submitAnswer({giveup:true});}
       }
       updateTimerUI();
     },100);
     updateTimerUI();
   };
-  // 前奏：計時一定要等音樂真的開始播才起跑。
+  // 極限：計時一定要等音樂真的開始播才起跑。
   // 舊寫法有一個 setTimeout(beginTimer, 2000) 保底，音訊載入慢時計時會在還沒出聲前就起跑，
-  // 5 秒前奏會被載入延遲吃掉。所以前奏模式拿掉這個保底，只認 audio 的 playing 事件／play() 成功；
+  // 5 秒試聽開頭會被載入延遲吃掉。所以極限模式拿掉這個保底，只認 audio 的 playing 事件／play() 成功；
   // 若 8 秒還沒開始播，只重試一次 play() 並提示，不會先倒數。
-  // 另外用 loadedmetadata 把 currentTime 歸 0，確保前奏一定從 0 秒開始播。
+  // 另外用 loadedmetadata 把 currentTime 歸 0，確保試聽一定從 0 秒開始播。
   p.onloadedmetadata=()=>{if(token!==G._timerToken)return;try{p.currentTime=0;}catch(e){}};
   p.onplaying=()=>beginTimer();
   p.onended=()=>{if(token!==G._timerToken||!G._timerStarted||G.phase!=="clip")return;G.left=0;};
   p.onerror=()=>{
-    if(token!==G._timerToken||G._timerStarted)return;
-    $("round-msg").textContent="這首試聽載入失敗，請用「換一首」換一題，或重新整理再試。";
+    if(token!==G._timerToken||G.answered)return;
+    // P1：試聽載入失敗就自動換題（伺服器換，不扣分、不算答錯）。
+    tryReplaceQuestion("這首試聽載入失敗，正在換一題……");
   };
   p.src=q.previewUrl;
   try{p.load();}catch(e){}
   try{p.currentTime=0;}catch(e){}
-  if(isPrelude)$("round-msg").textContent="前奏載入中……音樂開始播才計時。";
+  $("round-msg").textContent="音樂載入中……音樂開始播才計時。";
   try{
     const pp=p.play();
     if(pp&&pp.then)pp.then(beginTimer).catch(()=>{
@@ -1030,17 +1308,30 @@ function startRound(){
     });
   }catch(e){}
   if(isPrelude){
-    setTimeout(()=>{
-      if(token!==G._timerToken||G._timerStarted)return;
-      $("round-msg").textContent="前奏載入很慢，正在重試……計時還沒開始，不會吃掉你的 5 秒。";
-      try{const pp=p.play();if(pp&&pp.then)pp.then(beginTimer).catch(()=>{});}catch(e){}
-    },8000);
+    // P1：極限模式沒有 2 秒保底（怕吃掉 5 秒）；8 秒還沒開始播就由下面的看門狗自動換題。
   }else{
-    // 非前奏模式維持舊保底：2 秒後不論如何都起跑，避免舊行為被改壞
+    // 非極限模式維持舊保底：2 秒後不論如何都起跑，避免舊行為被改壞
     setTimeout(beginTimer,2000);
   }
+  // P1 看門狗：8 秒還沒開始播（載入失敗、卡住、被瀏覽器擋住），就自動換一題；
+  // 播得出來的題（currentTime 已前進）不會誤觸。換題走伺服器，一局最多 3 次。
+  G._playWatchdog=setTimeout(()=>{
+    if(token!==G._timerToken||G.answered||G._replacing)return;
+    const stalled=!G._timerStarted||(G.phase==="clip"&&(!p.currentTime||p.currentTime<=0));
+    if(stalled)tryReplaceQuestion("音樂超過 8 秒還沒開始播，正在換一題……");
+  },8000);
+  // P1 預載下一題：只載音源（另外一個 Audio 預載），不顯示下一題的歌名／選項；
+  // 下一題的 previewUrl 開局就已拿到，預載不會多洩漏任何資訊；
+  // 主播放器仍是同一個 <audio id="player">，切題不重建 Audio。
+  try{
+    const nq=G.questions[G.idx+1];
+    if(nq&&nq.previewUrl){
+      if(!G._preloadAudio){G._preloadAudio=new Audio();G._preloadAudio.preload="auto";}
+      if(G._preloadAudio.dataset.src!==nq.previewUrl){G._preloadAudio.dataset.src=nq.previewUrl;G._preloadAudio.src=nq.previewUrl;try{G._preloadAudio.load();}catch(e){}}
+    }
+  }catch(e){}
 }
-function modeName(m){return {classic:"經典",daily:"每日",survival:"生存",campaign:"闖關",review:"複習",prelude:"前奏"}[m]||m;}
+function modeName(m){return {classic:"經典",daily:"每日",survival:"生存",campaign:"闖關",review:"複習",prelude:"極限"}[m]||m;}
 function updateProgressUI(){
   if(!G)return;
   $("g-progress").textContent=`第 ${G.idx+1} / ${G.total} 首　${modeName(G.mode)}${G.mode==="survival"?"　❤".repeat(Math.max(0,G.lives)):""}${G.mode==="campaign"?"　第 "+selLevel+" 關（目標 "+CAMPAIGN_TARGETS[selLevel-1]+" 分）":""}${isSprintActive()?"　🏁 衝分賽進行中（一題接一題）":""}`;
@@ -1068,25 +1359,33 @@ function useItem(id){
   if(id==="extend"&&G.phase==="think"){$("round-msg").textContent="音樂已經播完了，不能再延長";return;}
   const q=G.questions[G.idx];
   if(id==="half"){
-    G.items.half--;
-    if(selAnswer==="typing"){$("round-msg").textContent="提示：歌名是「"+q.title.slice(0,1)+"」開頭";renderItems();return;}
-    const wrongBtns=[...document.querySelectorAll("#answer-area .opt")].filter(b=>b.dataset.title!==q.title);
-    shuffle(wrongBtns).slice(0,Math.min(2,Math.max(0,wrongBtns.length-1))).forEach(b=>{b.classList.add("eliminated");b.disabled=true;});
-  }else if(id==="extend"){
-    G.items.extend--;G.left=Math.min(30,G.left+8);G.clip=Math.min(30,G.clip+8);$("round-msg").textContent="已免費延長 8 秒（不打折）";
-  }else if(id==="change"){
-    // 換一首：跟本局另一題「交換位置」，不要直接複製另一題過來，
-    // 否則被複製的那題之後還會再出現一次（同一首歌一局出兩次）。
-    // 換過去的舊題目會出現在被換那題的位置，之後照樣只出現一次；找不到可換的題目時不扣道具。
-    const pool=G.questions;
-    const altIdx=pool.findIndex((x,i)=>i!==G.idx&&x.title!==q.title);
-    if(altIdx>=0){
-      G.items.change--;
-      const tmp=pool[G.idx];pool[G.idx]=pool[altIdx];pool[altIdx]=tmp;
-      clearInterval(G.timer);startRound();return;
+    if(selAnswer==="typing"){
+      // P0 收尾：提示改問伺服器，只給第一個字，每局限一次（次數由伺服器扣，前端只顯示餘數）。
+      renderItems();
+      $("round-msg").textContent="提示載入中……";
+      apiAuth(`/api/games/${G.gameId}/hint`,{question_id:q.question_id}).then(d=>{if(d.items)G.items=d.items;renderItems();$("round-msg").textContent=`提示：歌名是「${d.hint}」開頭`;}).catch(e=>{$("round-msg").textContent="提示失敗："+e.message;});
+      return;
     }
-    $("round-msg").textContent="沒有可以換的題目";
-    return;
+    // P0 收尾：刪哪兩個錯誤選項要問伺服器（每局限一次，次數由伺服器扣）。
+    apiAuth(`/api/games/${G.gameId}/eliminate`,{question_id:q.question_id}).then(d=>{
+      if(d.items)G.items=d.items;renderItems();
+      (d.eliminate||[]).forEach(oid=>{const b=document.querySelector(`#answer-area .opt[data-oid="${oid}"]`);if(b){b.classList.add("eliminated");b.disabled=true;}});
+    }).catch(e=>{$("round-msg").textContent="刪去一半失敗："+e.message;});
+  }else if(id==="extend"){
+    // P0 收尾：「免費延長」是道具，每局只能用 1 次，先問伺服器扣次數，成功才延長 8 秒。
+    apiAuth(`/api/games/${G.gameId}/extend`,{question_id:q.question_id}).then(d=>{
+      if(d.items)G.items=d.items;renderItems();
+      G.extraSeconds=Math.min(16,(G.extraSeconds||0)+8);G.left=Math.min(30,G.left+8);G.clip=Math.min(30,G.clip+8);$("round-msg").textContent="已免費延長 8 秒（不打折）";
+    }).catch(e=>{$("round-msg").textContent="免費延長失敗："+e.message;});
+  }else if(id==="change"){
+    // P0 收尾：「換一首」由伺服器換（跟本局後面另一題交換位置），每局只能用 1 次；
+    // 舊版前端自己換會跟伺服器順序對不上、下一題作答直接被擋掉，現在改問伺服器。
+    $("round-msg").textContent="換一首載入中……";
+    apiAuth(`/api/games/${G.gameId}/change`,{question_id:q.question_id}).then(d=>{
+      if(d.items)G.items=d.items;
+      G.questions[G.idx]=d.question;
+      clearInterval(G.timer);startRound();
+    }).catch(e=>{$("round-msg").textContent="換一首失敗："+e.message;});
   }
   renderItems();
 }
@@ -1104,7 +1403,7 @@ function renderAnswerArea(q){
       <p style="text-align:center"><button class="btn" id="type-submit">送出答案</button>
       <button class="btn ghost" id="type-giveup">不知道</button></p>`;
     $("type-submit").addEventListener("click",()=>answerTyped(q));
-    $("type-giveup").addEventListener("click",()=>answer(null));
+    $("type-giveup").addEventListener("click",()=>submitAnswer({giveup:true}));
     $("type-input").addEventListener("keydown",e=>{if(e.key==="Enter")answerTyped(q);});
     setTimeout(()=>$("type-input").focus(),50);
   }else{
@@ -1112,10 +1411,10 @@ function renderAnswerArea(q){
     // 不能只顯示本局題目的小字，否則正確答案一定有小字、干擾選項大多空白，會洩漏答案。
     // （舊版選項只有歌名字串時，songMeta 只能從本局題目查，就是這個漏洞的來源。）
     area.innerHTML=q.options.map(o=>{
-      const ot=typeof o==="string"?{title:o,artist:"",year:null}:o;
-      return `<button class="opt" data-title="${esc(ot.title)}">${esc(ot.title)}<small>${esc(ot.artist||"")}${ot.year?" · "+ot.year:""}</small></button>`;
+      const ot=typeof o==="string"?{title:o,artist:"",year:null,option_id:""}:o;
+      return `<button class="opt" data-title="${esc(ot.title)}" data-oid="${esc(ot.option_id||"")}">${esc(ot.title)}<small>${esc(ot.artist||"")}${ot.year?" · "+ot.year:""}</small></button>`;
     }).join("");
-    area.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>answer(b.dataset.title)));
+    area.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>answer(b.dataset.oid)));
   }
 }
 function norm(s){return s.replace(/[\s\p{P}]/gu,"").toLowerCase()
@@ -1126,63 +1425,72 @@ function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
   for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
   return d[m][n];}
 function answerTyped(q){
+  // 打字作答：把打的字送去伺服器判分（前端不知道正確答案，沒辦法自己比對）。
   if(!G||G.answered)return;
   const inp=$("type-input").value.trim();
   if(!inp)return;
-  const a=norm(inp),b=norm(q.title);
-  const allow=q.title.length>=5?2:1;
-  if(a===b||lev(a,b)<=allow){answer(q.title);}
-  else{$("round-msg").textContent="還差一點，再試一次！";$("type-input").select();}
+  submitAnswer({answer_text:inp});
 }
-function answer(picked){
+function answer(optionId){
+  // 選擇題：用 option_id 作答（不再用歌名比對），正確答案在伺服器端判斷。
   if(!G||G.answered)return;
+  const q=G.questions[G.idx];
+  const opt=(q.options||[]).find(o=>o.option_id===optionId);
+  submitAnswer({option_id:optionId,pickedTitle:opt?opt.title:""});
+}
+async function submitAnswer(payload){
+  if(!G||G.answered)return;
+  if(G._playWatchdog){clearTimeout(G._playWatchdog);G._playWatchdog=null;}
   G.answered=true;clearInterval(G.timer);$("player").pause();$("vinyl").classList.remove("playing");
   const q=G.questions[G.idx];
-  // 公布答案時才顯示真正的專輯封面
-  $("artwork").src=q.artworkUrl||"";$("artwork").style.visibility="visible";$("artwork-note").style.display="none";
-  const isRight=picked===q.title;
-  const secs=G.elapsed;
-  let gained=0;
+  const body=Object.assign({question_id:q.question_id,elapsed:+G.elapsed.toFixed(1),
+    listen_level:G.extendUsed,extra_seconds:G.extraSeconds||0},payload);
+  let r;
+  try{
+    r=await apiAuth(`/api/games/${G.gameId}/answer`,body);
+  }catch(e){
+    G.answered=false;
+    $("round-msg").textContent="送出答案失敗："+e.message+"，請再試一次。";
+    return;
+  }
+  if(r.close){
+    // 打字差一點點：伺服器沒計分、不算答過，跟舊版一樣讓玩家再試一次。
+    G.answered=false;
+    $("round-msg").textContent="還差一點，再試一次！";
+    const inp=$("type-input");if(inp){inp.disabled=false;inp.select();}
+    return;
+  }
+  // 公布答案時才顯示真正的專輯封面：封面由伺服器在 answer 回應裡回傳（作答前前端拿不到）。
+  if(r.artworkUrl){$("artwork").src=r.artworkUrl;$("artwork").style.visibility="visible";$("artwork-note").style.display="none";}
+  // 道具餘數以伺服器回傳的為準（寶箱獎勵也是伺服器發的，前端不再自己隨機加）。
+  if(r.items)G.items=r.items;renderItems();
+  const isRight=r.correct;
+  const picked=payload.answer_text||payload.pickedTitle||"";
+  // 分數、連擊、命數一律用伺服器回傳的（前端不再自己算分，改前端顯示分數也沒用）。
+  G.score=r.score;G.correct=r.correct_count;G.combo=r.combo;G.maxCombo=r.max_combo;
+  let chestMsg="";
   if(isRight){
-    gained=Math.max(500,1000-Math.floor(secs*25));
-    if(G.extendUsed===1)gained=Math.round(gained*0.6);
-    if(G.extendUsed>=2)gained=Math.round(gained*0.35);
-    if(selAnswer==="typing")gained=Math.round(gained*1.6);
-    if(G.event==="double")gained*=2;
-    if(G.event==="speed")gained=Math.round(gained*1.5);
-    if(G.mode==="prelude")gained*=2; // 前奏猜歌：答對分數 ×2
-    if(G.idx===G.total-1&&G.mode!=="survival"&&G.mode!=="review"&&G.mode!=="prelude")gained*=2;
-    G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);
-    unlockAtlas(q.artist);
-    if(G.combo>=2)gained+=Math.min(G.combo*100,300);
-    G.score+=gained;G.correct++;
-    if(G.event==="chest"){const k=["half","extend","change"][Math.floor(Math.random()*3)];G.items[k]++;$("round-msg").textContent+="寶箱開出一個道具！";}
-    if(G.mode==="survival"&&G.correct%10===0&&G.lives<5)G.lives++;
+    unlockAtlas(r.correct_artist);
+    if(r.event==="chest"&&r.chest_item){const names={half:"刪去一半",extend:"免費延長",change:"換一首"};chestMsg=`　寶箱開出一個道具「${names[r.chest_item]||r.chest_item}」！`;}
   }else{
-    G.combo=0;
-    if(selDiff==="hell")G.score=Math.max(0,G.score-200);
-    if(G.mode==="survival")G.lives--;
-    saveWrong(q);
+    saveWrong({title:r.correct_title,artist:r.correct_artist,year:q.year,artworkUrl:r.artworkUrl||"",previewUrl:q.previewUrl});
   }
   document.querySelectorAll("#answer-area .opt").forEach(b=>{
     b.disabled=true;
-    if(b.dataset.title===q.title)b.classList.add("right");
+    if(b.dataset.title===r.correct_title)b.classList.add("right");
     else if(b.dataset.title===picked)b.classList.add("wrong");
   });
   if(selAnswer==="typing"){
     const inp=$("type-input");if(inp)inp.disabled=true;
     document.querySelectorAll("#answer-area button").forEach(b=>b.disabled=true);
   }
-  G.details.push({title:q.title,artist:q.artist,year:q.year,artworkUrl:q.artworkUrl,previewUrl:q.previewUrl,
-    picked:picked||"",right:isRight,gained,secs:+secs.toFixed(1)});
-  $("round-msg").textContent=(isRight?`答對了！+${gained} 分 🎉`:`正確答案是：${q.title} — ${q.artist}`)+(G.mode==="survival"?`　剩 ${G.lives} 條命`:"");
+  G.details.push({title:r.correct_title,artist:r.correct_artist,year:q.year,artworkUrl:r.artworkUrl||"",previewUrl:q.previewUrl,
+    picked:picked||"",right:isRight,gained:r.gained,secs:+G.elapsed.toFixed(1)});
+  $("round-msg").textContent=(isRight?`答對了！+${r.gained} 分 🎉`:`正確答案是：${r.correct_title} — ${r.correct_artist}`)+(G.mode==="survival"&&r.lives!=null?`　剩 ${r.lives} 條命`:"")+chestMsg;
   updateScoreUI();updateProgressUI();
-  const last=G.idx>=G.total-1||(G.mode==="survival"&&G.lives<=0);
+  const last=r.finished_now||G.idx>=G.total-1;
   if(isSprintActive()){
     // 衝分賽：一題接一題，答完立刻出下一題，不停在結果畫面等按「下一題」。
-    // 原本答完要手動按「下一題」，這就是衝分賽的停頓來源；衝分賽中直接跳下一題（0 秒）。
-    // 正確答案／得分明細不會消失，結果頁的每題清單會列出每一題的正確答案和得分。
-    // 打字模式也一樣：打字輸入時間照常保留，送出答案後立刻跳下一題，不再多等。
     if(last)finishGame();
     else{G.idx++;startRound();}
     return;
@@ -1190,7 +1498,6 @@ function answer(picked){
   const nb=$("next-btn");nb.style.display="";nb.textContent=last?"看結果":"下一題";
   // 答對／答錯回饋再快一點：正確答案、得分、紅綠標記答完立刻顯示（上面已做），
   // 非衝分賽也不要等使用者慢慢按「下一題」——1.5 秒後自動下一題，想看久一點可以點「下一題」立刻跳過。
-  // 衝分賽本來就是 0 秒自動接題，不受這段影響。
   $("round-msg").textContent+="　（1.5 秒後自動下一題）";
   G._nextTimer=setTimeout(()=>{G._nextTimer=null;const b=$("next-btn");if(b&&b.style.display!=="none")b.click();},1500);
 }
@@ -1207,71 +1514,126 @@ function saveWrong(q){
     store("cgw-wrongs",list.slice(0,100));
   }
 }
-function finishGame(){
+/* P3：結果頁的經驗值顯示（伺服器 finish 回傳的 xp 欄位；升級時顯示從哪一段升到哪一段） */
+function xpLine(xp){
+  if(!xp)return "";
+  const base=`本局經驗值 ＋${xp.xp_gained}　累積 ${xp.xp_total.toLocaleString()} 經驗值 — ${xp.rank}`;
+  const next=xp.next_rank?`　再 ${xp.xp_to_next} 經驗值升上「${xp.next_rank}」`:"　已是最高段位「華語樂神」！";
+  const up=xp.leveled_up?` 🎉 升級了！從「${xp.rank_before}」升到「${xp.rank}」`:"";
+  return base+next+up;
+}
+function showXp(xp){const el=$("final-xp");if(el)el.textContent=xp?xpLine(xp):"";}
+async function finishGame(){
   if(G&&G._nextTimer){clearTimeout(G._nextTimer);G._nextTimer=null;}
+  if(G&&G._playWatchdog){clearTimeout(G._playWatchdog);G._playWatchdog=null;}
   clearInterval(G.timer);$("player").pause();
+  const _gsb=$("goto-scope-board");if(_gsb)_gsb.classList.add("hidden");
+  const _cb=$("challenge-box");if(_cb)_cb.classList.add("hidden");
+  const _cl=$("challenge-link-line");if(_cl)_cl.textContent="";
+  const _cv=$("challenge-view-btn");if(_cv)_cv.classList.add("hidden");
   const name=read("cgw-name","");
-  const total=G.total,correct=G.correct,score=G.score;
-  // 闖關達標：用分數直接比目標，不要用訊息文字判斷——
-  // 「未達標」三個字裡也包含「達標」，以前用 campaignMsg.includes("達標") 判斷，
-  // 沒過關也會被算成通過一關。
-  const campTarget=G.mode==="campaign"?CAMPAIGN_TARGETS[selLevel-1]:0;
-  const campPassed=G.mode==="campaign"&&score>=campTarget;
-  let campaignMsg="";
-  if(G.mode==="campaign"){
-    if(campPassed){
-      const unlocked=read("cgw-campaign-unlocked",1);
-      store("cgw-campaign-unlocked",Math.max(unlocked,Math.min(10,selLevel+1)));
-      campaignMsg=`　第 ${selLevel} 關達標（目標 ${campTarget} 分），下一關已解鎖！`;
-    }else campaignMsg=`　第 ${selLevel} 關目標 ${campTarget} 分，未達標，再試一次！`;
+  const total=G.total;
+  $("game-card").classList.add("hidden");$("result-card").classList.remove("hidden");
+  $("final-score").textContent=`你的分數：${G.score.toLocaleString()} 分`;
+  $("final-detail").textContent=`答對 ${G.correct} / ${total} 題　最高連擊 ×${G.maxCombo}`;
+  $("final-rank").textContent="結算中……";
+  showXp(null);
+  $("detail-list").innerHTML=G.details.map(d=>`<p>${d.right?"✅":"❌"} ${esc(d.title)} — ${esc(d.artist)}　${d.right?`+${d.gained} 分`:`你的答案：${esc(d.picked||"（沒答）")}`}　${d.secs} 秒</p>`).join("");
+  drawScoreCard(name,G.score,G.correct,total,G.maxCombo,G.mode);
+  try{localStorage.removeItem("cgw-game");}catch(e){}
+  if(G.mode==="review"){
+    // 複習不結算上榜：伺服器 finish 只標記該局結束，不寫入排行榜、不給經驗值。
+    let rf=null;try{rf=await apiAuth(`/api/games/${G.gameId}/finish`,{});}catch(e){}
+    if(rf&&rf.xp){showXp(rf.xp);const el=$("final-xp");if(el)el.textContent+="（複習不給經驗值）";}
+    $("final-rank").textContent="複習挑戰不計入共用排行榜，分數只留在本局成績，不影響段位／成就。";
+    $("result-card").scrollIntoView({behavior:"smooth"});
+    return;
   }
-  // 存本地戰績（複習挑戰是練習，不計入戰績／段位／成就，否則用已知答案重刷錯題就能刷分）
-  if(G.mode!=="review"){
+  try{
+    // P0：結算由伺服器執行（只能一次、直接寫入排行榜），前端不再自己送分。
+    const f=await apiAuth(`/api/games/${G.gameId}/finish`,{});
+    if(f.scope_key)G.scopeKey=f.scope_key;
+    // P4：挑戰局結算回傳對比；一般局結算後可以生成挑戰連結。
+    if(f.challenge){G.challengeId=f.challenge.challenge_id;renderChallengeFinish(f.challenge,f);}
+    else showChallengeCreate();
+    const score=f.score, correct=f.correct;
+    // 闖關達標：用伺服器算的結果，不要用訊息文字判斷——
+    // 「未達標」三個字裡也包含「達標」，以前用 includes("達標") 判斷會誤判。
+    let campaignMsg="";
+    if(G.mode==="campaign"){
+      if(f.campaign_passed){
+        const unlocked=read("cgw-campaign-unlocked",1);
+        store("cgw-campaign-unlocked",Math.max(unlocked,Math.min(10,selLevel+1)));
+        campaignMsg=`　第 ${selLevel} 關達標（目標 ${CAMPAIGN_TARGETS[selLevel-1]} 分），下一關已解鎖！`;
+      }else campaignMsg=`　第 ${selLevel} 關目標 ${CAMPAIGN_TARGETS[selLevel-1]} 分，未達標，再試一次！`;
+    }
+    // 存本地戰績（複習挑戰是練習，不計入戰績／段位／成就）
     const hist=read("cgw-history",{games:0,totalScore:0,best:0,correct:0,totalQ:0,maxCombo:0,daily:0,survivalBest:0,campaignPass:0});
-    hist.games++;hist.totalScore+=score;hist.best=Math.max(hist.best,score);hist.correct+=correct;hist.totalQ+=total;
-    hist.maxCombo=Math.max(hist.maxCombo,G.maxCombo);
+    hist.games++;hist.totalScore+=score;hist.best=Math.max(hist.best,score);hist.correct+=correct;hist.totalQ+=f.total;
+    hist.maxCombo=Math.max(hist.maxCombo,f.max_combo||0);
     if(G.mode==="daily")hist.daily++;
     if(G.mode==="survival")hist.survivalBest=Math.max(hist.survivalBest,correct);
-    if(G.mode==="campaign"&&campPassed)hist.campaignPass++;
+    if(G.mode==="campaign"&&f.campaign_passed)hist.campaignPass++;
     store("cgw-history",hist);
-    store("cgw-last",{correct,total});
-  }
-  $("game-card").classList.add("hidden");$("result-card").classList.remove("hidden");
-  $("final-score").textContent=`你的分數：${score.toLocaleString()} 分`;
-  $("final-detail").textContent=`答對 ${correct} / ${total} 題　最高連擊 ×${G.maxCombo}　用時 ${Math.round((Date.now()-G.startTime)/1000)} 秒${campaignMsg}`;
-  $("final-rank").textContent="送出分數中……";
-  $("detail-list").innerHTML=G.details.map(d=>`<p>${d.right?"✅":"❌"} ${esc(d.title)} — ${esc(d.artist)}　${d.right?`+${d.gained} 分`:`你的答案：${esc(d.picked||"（沒答）")}`}　${d.secs} 秒</p>`).join("");
-  drawScoreCard(name,score,correct,total,G.maxCombo,G.mode);
-  // 複習挑戰不送共用排行榜：題目是玩家自己的錯題、答案已知，送上去會刷榜；
-  // 而且排行榜沒有 review 篩選，複習分數會混進「全部模式」榜、無法濾掉。
-  if(G.mode==="review"){
-    $("final-rank").textContent="複習挑戰不計入共用排行榜，分數只留在本局成績，不影響段位／成就。";
-  }else{
-    // 上傳排行榜：有房號就帶上房號，分數只進房間榜、不進全站榜；沒房號才進全站榜
-    const scoreArtist=selArtists.size===1?[...selArtists][0]:"";
+    store("cgw-last",{correct,total:f.total});
+    $("final-score").textContent=`你的分數：${score.toLocaleString()} 分`;
+    $("final-detail").textContent=`答對 ${correct} / ${f.total} 題　最高連擊 ×${f.max_combo}　用時 ${Math.round((Date.now()-G.startTime)/1000)} 秒${campaignMsg}`;
+    showXp(f.xp);
+    drawScoreCard(name,score,correct,f.total,f.max_combo,G.mode);
+    // P4：重複挑戰同一組題目：成績只留著自己看，不進排行榜、不再給經驗值，
+    // 也不查榜上名次（沒有新的 score_id）。
+    if(f.challenge&&!f.challenge.is_first_attempt){
+      $("final-rank").textContent="這是你重複挑戰同一組題目：成績只留著自己看，不進排行榜、不再給經驗值（第一次完成的那局才算）。";
+      loadHomeTop5();
+      $("result-card").scrollIntoView({behavior:"smooth"});
+      return;
+    }
+    // P0 收尾：闖關暫不進正式榜（伺服器無法驗證關卡是否真的解鎖），所以不查榜上名次；
+    // 遊玩、達標、解鎖下一關照常，本地戰績照常記錄。
+    if(G.mode==="campaign"){
+      showXp(f.xp); // 闖關不上榜，但照常給經驗值
+      $("final-rank").textContent="闖關成績暫不進正式榜：關卡目前由前端選擇，伺服器無法驗證是否真的通過上一關；遊玩與解鎖下一關的功能照常，等伺服器端保存每關通過紀錄後再開放上榜。";
+      loadHomeTop5();
+      $("result-card").scrollIntoView({behavior:"smooth"});
+      return;
+    }
+    // P1：用結算回傳的 scope_key 查本局名次（組合完全相同的榜），不再用第一類／單一歌手近似查。
+    const scoreArtist=[...selArtists].sort().join("＋");
     const scoreEra=(selYears.size===1&&!selYears.has("all"))?[...selYears][0]:"";
-    api("/api/scores",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({name,score,correct,total,mode:G.mode,room:myRoom,artist:scoreArtist,era:scoreEra})})
-      .then(()=>api(`/api/leaderboard?period=all&mode=${G.mode}${myRoom?`&room=${myRoom}`:""}`))
-      .then(d=>{
-        const row=(d.leaderboard||[]).find(r=>r.name===name&&r.score===score);
-        const where=myRoom?`房間榜（房號 ${myRoom}）`:"全站榜";
-        $("final-rank").textContent=row?`已上榜！${where}本模式第 ${row.rank} 名（共 ${d.leaderboard.length} 筆）`:"已上榜！去排行榜看看你的名次吧 👇";
-        // 分享戰績卡專屬資訊：歌手榜／年代榜／名次／今日冠軍
-        const ctxParts=[];
-        if(scoreArtist)ctxParts.push(scoreArtist+"榜");
-        if(scoreEra)ctxParts.push((YEARS.find(y=>y[0]===scoreEra)||[])[1]+"榜");
-        if(row)ctxParts.push(where+"第 "+row.rank+" 名");
-        G.scoreContext=ctxParts.join("・");
-        api(`/api/champion?${myRoom?`room=${myRoom}`:""}`).then(cd=>{
-          if(cd.champion&&cd.champion.name===name&&cd.champion.score===score){
-            G.scoreContext=(G.scoreContext?G.scoreContext+"・":"")+"🏆 今日冠軍";
-          }
-          drawScoreCard(name,score,correct,total,G.maxCombo,G.mode,G.scoreContext);
-        }).catch(()=>{});
-        loadHomeTop5();
-      })
-      .catch(e=>{$("final-rank").textContent="上榜失敗："+e.message+"（分數已存在本機戰績，可稍後再玩一局重送）";});
+    const q=new URLSearchParams({period:"all",mode:G.mode,difficulty:G.difficulty||"normal",answer_mode:G.answerMode||"choice",verified:"1"});
+    if(G.scopeKey)q.set("scope_key",G.scopeKey);
+    else{
+      q.set("categories",selCats.has("all")?"all":[...selCats].sort().join(","));
+      if(scoreArtist)q.set("artists",[...selArtists].sort().join(","));
+      if(scoreEra)q.set("era",scoreEra);
+      if(!scoreArtist&&!scoreEra)q.set("scope","all");
+    }
+    if(myRoom)q.set("room",myRoom);
+    const d=await api(`/api/leaderboard?${q.toString()}`);
+    const row=(d.leaderboard||[]).find(r=>r.id===f.score_id);
+    const where=myRoom?`房間榜（房號 ${myRoom}）`:"全站榜";
+    $("final-rank").textContent=row?`已上榜！${where}本模式第 ${row.rank} 名（共 ${d.leaderboard.length} 筆）`:"已上榜！去排行榜看看你的名次吧 👇";
+    // P1：這局不是全站組合時，顯示「只看這局組合的榜」按鈕（用 scope_key 完全比對）。
+    const gsb=$("goto-scope-board");
+    if(gsb){if(G.scopeKey&&G.scopeKey!=="a:|c:all|e:")gsb.classList.remove("hidden");else gsb.classList.add("hidden");}
+    const ctxParts=[];
+    if(scoreArtist)ctxParts.push(scoreArtist+"榜");
+    if(scoreEra)ctxParts.push((YEARS.find(y=>y[0]===scoreEra)||[])[1]+"榜");
+    if(row)ctxParts.push(where+"第 "+row.rank+" 名");
+    G.scoreContext=ctxParts.join("・");
+    const champQ=new URLSearchParams({verified:"1",mode:G.mode,difficulty:G.difficulty||"normal",answer_mode:G.answerMode||"choice"});
+    if(G.scopeKey)champQ.set("scope_key",G.scopeKey);
+    else{champQ.set("categories",selCats.has("all")?"all":[...selCats].sort().join(","));if(scoreArtist)champQ.set("artists",[...selArtists].sort().join(","));if(scoreEra)champQ.set("era",scoreEra);}
+    if(myRoom)champQ.set("room",myRoom);
+    api(`/api/champion?${champQ.toString()}`).then(cd=>{
+      if(cd.champion&&cd.champion.id===f.score_id){
+        G.scoreContext=(G.scoreContext?G.scoreContext+"・":"")+"🏆 今日冠軍";
+      }
+      drawScoreCard(name,score,correct,f.total,f.max_combo,G.mode,G.scoreContext);
+    }).catch(()=>{});
+    loadHomeTop5();
+  }catch(e){
+    $("final-rank").textContent="結算失敗："+e.message+"（分數已存在本機戰績，可稍後再玩一局重送）";
   }
   $("result-card").scrollIntoView({behavior:"smooth"});
 }
@@ -1287,9 +1649,17 @@ $("back-home-btn").addEventListener("click",()=>{
   window.scrollTo({top:0,behavior:"smooth"});
 });
 $("again-btn").addEventListener("click",()=>{$("result-card").classList.add("hidden");startGame();});
+/* P1：結果頁「只看這局組合的榜」：帶著本局 scope_key 切到排行榜，用完全比對只看這個組合的榜。 */
+$("goto-scope-board").addEventListener("click",()=>{
+  if(!G||!G.scopeKey)return;
+  boardScopeKey=G.scopeKey;boardView="all";store("cgw-board-view",boardView);
+  document.querySelector('.nav button[data-tab="board"]').click();
+});
 /* 遊戲中離開本局：停掉計時與音樂，回到首頁（設定保留） */
 $("quit-btn").addEventListener("click",()=>{
-  if(G){if(G._nextTimer){clearTimeout(G._nextTimer);G._nextTimer=null;}clearInterval(G.timer);$("player").pause();$("vinyl").classList.remove("playing");}
+  // P0：中途離開＝放棄本局，伺服器標記作廢，不結算、不上榜（跟以前一樣）。
+  if(G&&G.gameId){apiAuth(`/api/games/${G.gameId}/abandon`,{}).catch(()=>{});try{localStorage.removeItem("cgw-game");}catch(e){}}
+  if(G){if(G._nextTimer){clearTimeout(G._nextTimer);G._nextTimer=null;}if(G._playWatchdog){clearTimeout(G._playWatchdog);G._playWatchdog=null;}clearInterval(G.timer);$("player").pause();$("vinyl").classList.remove("playing");}
   document.body.classList.remove("in-game");
   $("game-card").classList.add("hidden");
   window.scrollTo({top:0});
@@ -1389,7 +1759,7 @@ async function loadSprintBoard(){
     const sprintActive=until&&Date.now()<until;
     $("sprint-board").style.display=sprintActive?"":"none";
     if(sprintActive){
-      const s=await api(`/api/leaderboard?minutes=10&room=${myRoom}`);
+      const s=await api(`/api/leaderboard?minutes=10&room=${myRoom}&verified=1`);
       const srows=(s.leaderboard||[]).slice(0,3);
       $("sprint-board").innerHTML=srows.length
         ?`<p><b>最近 10 分鐘房間榜</b></p>`+srows.map(r=>`<p>第 ${r.rank} 名　<b>${esc(r.name)}</b>　${r.score.toLocaleString()} 分（${r.correct}/${r.total}）</p>`).join("")
@@ -1406,17 +1776,28 @@ $("sprint-start-btn").addEventListener("click",()=>{
 
 /* ================= 戰績 / 成就 ================= */
 function rankOf(total){let cur=RANKS[0];for(const r of RANKS)if(total>=r[0])cur=r;return cur;}
-function renderStats(){
+async function renderStats(){
   const h=read("cgw-history",{games:0,totalScore:0,best:0,correct:0,totalQ:0,maxCombo:0,daily:0,survivalBest:0,campaignPass:0});
   const acc=h.totalQ?Math.round(h.correct/h.totalQ*100):0;
   $("stats-body").innerHTML=`<p>累計局數 <b>${h.games}</b>　累計總分 <b>${h.totalScore.toLocaleString()}</b>　最佳單局 <b>${h.best.toLocaleString()}</b></p>
     <p>答對率 <b>${acc}%</b>（${h.correct}/${h.totalQ}）　最高連擊 <b>×${h.maxCombo}</b></p>
-    <p>每日挑戰完成 <b>${h.daily}</b> 局　生存最多答對 <b>${h.survivalBest}</b> 首　闖關通過 <b>${h.campaignPass}</b> 關</p>`;
-  const [cur,curName]=rankOf(h.totalScore);
-  const next=RANKS.find(r=>r[0]>h.totalScore);
-  $("rank-body").innerHTML=`<p>目前段位：<b>${curName}</b>（${h.totalScore.toLocaleString()} 分）</p>
-    <div class="progress"><i style="width:${next?Math.min(100,h.totalScore/next[0]*100):100}%"></i></div>
-    <p class="muted">${next?`再 ${ (next[0]-h.totalScore).toLocaleString()} 分升上「${next[1]}」`:"已是最高段位「猜歌王」！"}</p>`;
+    <p>每日挑戰完成 <b>${h.daily}</b> 局　生存最多答對 <b>${h.survivalBest}</b> 首　闖關通過 <b>${h.campaignPass}</b> 關</p>
+    <p class="muted">上面這份是本機紀錄（只存在這台裝置的瀏覽器裡），換裝置或清瀏覽器資料會歸零；伺服器戰績在上面，跟著你的玩家 ID。</p>`;
+  // P3：段位改看伺服器累積經驗值（不再用本機累計總分算段位；經驗值與單局分數分開算）。
+  const rb=$("rank-body");
+  rb.innerHTML=`<p>段位載入中……</p>`;
+  try{
+    if(!getPlayer())throw new Error("尚未建立玩家身分");
+    const d=await apiAuth("/api/player",{});
+    const base=d.rank_min||0;
+    const pct=d.next_rank?Math.min(100,Math.round((d.xp-base)/(d.next_rank_min-base)*100)):100;
+    rb.innerHTML=`<p>目前段位：<b>🏅 ${esc(d.rank)}</b>（${d.xp.toLocaleString()} 經驗值）</p>
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <p class="muted">${d.next_rank?`再 ${d.xp_to_next.toLocaleString()} 經驗值升上「${d.next_rank}」（${base.toLocaleString()} → ${d.next_rank_min.toLocaleString()}，已走 ${pct}%）`:"已是最高段位「華語樂神」！"}</p>
+    <p class="muted">有經驗值的局數：${d.games_with_xp} 局　段位：初入樂壇 0／旋律新秀 1000／金曲達人 2500／實力唱將 5000／殿堂歌王 8000／華語樂神 12000 經驗值</p>`;
+  }catch(e){
+    rb.innerHTML=`<p>目前段位：<b>${rankOf(0)[1]}</b>（0 經驗值）</p><p class="muted">段位讀不到（${esc(e.message||"連線失敗")}），玩一局或檢查連線後再開戰績頁看看。</p>`;
+  }
   const unlocked={
     first:h.games>=1,perfect:G&&false,combo7:h.maxCombo>=7,combo10:h.maxCombo>=10,
     score3000:h.best>=3000,score5000:h.best>=5000,games10:h.games>=10,games50:h.games>=50,
@@ -1424,6 +1805,8 @@ function renderStats(){
   // 全對王者需看最近一局：用本機最後一局紀錄
   const last=read("cgw-last",null);if(last&&last.correct===last.total&&last.total>0)unlocked.perfect=true;
   $("ach-body").innerHTML=ACH.map(([id,name,desc])=>`<div class="${unlocked[id]?"":"locked"}">${unlocked[id]?"🏅":"🔒"} <b>${name}</b><br>${desc}</div>`).join("");
+  // P5：伺服器戰績（上面本機紀錄是瀏覽器自己記的，兩份分開顯示、不混在一起）。
+  loadServerStats();
   // 記下本局是否全對（finishGame 時已存）
 }
 
@@ -1439,25 +1822,256 @@ function renderWrong(){
     const list2=read("cgw-wrongs",[]);list2.splice(+b.dataset.rm,1);store("cgw-wrongs",list2);renderWrong();
   }));
 }
-$("review-btn").addEventListener("click",()=>{
+$("review-btn").addEventListener("click",async()=>{
   const list=read("cgw-wrongs",[]);
   if(!list.length){alert("錯題本是空的，先玩一局再來複習吧！");return;}
   if(!read("cgw-name","")){alert("先回首頁填暱稱再開始。");return;}
-  const distinctTitles=[...new Set(list.map(x=>x.title))];
-  const byTitle={};list.forEach(w=>{if(!byTitle[w.title])byTitle[w.title]=w;});
-  G={questions:list.slice(0,10).map(w=>({title:w.title,artist:w.artist,year:w.year,previewUrl:w.previewUrl,artworkUrl:w.artworkUrl,
-    // 選項帶自己的歌手／年代（跟伺服器出題同一格式），每首錯題就一個選項，不用假選項墊滿
-    options:shuffle([w.title,...shuffle(distinctTitles).filter(t=>t!==w.title)]).slice(0,4).map(t=>({title:t,artist:(byTitle[t]||{}).artist||"",year:(byTitle[t]||{}).year||null})),event:"none"})),
-    idx:0,score:0,correct:0,combo:0,maxCombo:0,lives:3,items:{half:1,extend:1,change:1},extendUsed:0,details:[],
-    mode:"review",total:Math.min(10,list.length),startTime:Date.now()};
-  document.querySelector('.nav button[data-tab="home"]').click();
-  document.body.classList.add("in-game");
-  $("game-card").classList.remove("hidden");$("result-card").classList.add("hidden");
-  startRound();
+  try{
+    // P0：複習也走伺服器 game session 判分（題目是玩家自己的錯題，答案本來就已知），但不寫入排行榜。
+    await ensurePlayer();
+    const d=await apiAuth("/api/games",{name:read("cgw-name",""),mode:"review",
+      questions:list.slice(0,10).map(w=>({title:w.title,artist:w.artist,year:w.year,previewUrl:w.previewUrl,artworkUrl:w.artworkUrl}))});
+    G={gameId:d.game_id,questions:d.questions,idx:0,score:0,correct:0,combo:0,maxCombo:0,lives:3,
+      items:d.items||{half:1,extend:1,change:1},extendUsed:0,extraSeconds:0,details:[],
+      mode:"review",total:d.questions.length,startTime:Date.now(),event:"none",
+      difficulty:d.difficulty,answerMode:d.answer_mode,challengeId:""};
+    store("cgw-game",d.game_id);
+    document.querySelector('.nav button[data-tab="home"]').click();
+    document.body.classList.add("in-game");
+    $("game-card").classList.remove("hidden");$("result-card").classList.add("hidden");
+    startRound();
+  }catch(e){alert("複習開局失敗："+e.message);}
 });
+
+/* ================= 重新整理續玩（P0） ================= */
+/* 重新整理後，前端用存著的 game_id 回來問伺服器，拿回該局公開題目與進度繼續玩；
+   題目順序、已答狀態都在伺服器端，重新整理不會多一次計分機會。
+   逾時（開局 2 小時後）或已結算的局會被作廢，直接回首頁。 */
+async function restoreGame(){
+  const gid=read("cgw-game","");const p=getPlayer();
+  if(!gid||!p)return false;
+  try{
+    // P0 收尾：續玩改走 POST /api/games/<id>/resume，token 放 JSON body，
+    // 不再放網址 query（舊版 GET 已停用 410，query 傳 token 會進瀏覽器紀錄與 log）。
+    const d=await apiAuth(`/api/games/${gid}/resume`,{});
+    if(!d||d.status!=="active"||d.expired){try{localStorage.removeItem("cgw-game");}catch(e){}return false;}
+    selMode=d.mode;selDiff=d.difficulty;selAnswer=d.answer_mode;selLevel=d.campaign_level||1;
+    G={gameId:d.game_id,questions:d.questions,idx:d.next_index||0,score:d.score||0,correct:d.correct||0,combo:d.combo||0,maxCombo:d.max_combo||0,lives:d.lives!=null?d.lives:3,
+      items:d.items||{half:1,extend:1,change:1},extendUsed:0,extraSeconds:0,details:[],mode:d.mode,total:d.questions.length,
+      startTime:Date.now(),event:"none",difficulty:d.difficulty,answerMode:d.answer_mode,challengeId:d.challenge_id||""};
+    G.details=d.questions.slice(0,d.next_index||0).map(q=>{
+      const a=(d.answers||{})[q.question_id]||{};
+      return {title:a.title||"",artist:a.artist||"",year:q.year,artworkUrl:q.artworkUrl,previewUrl:q.previewUrl,
+        picked:a.picked||"",right:!!a.right,gained:a.gained||0,secs:a.secs||0};
+    });
+    renderModes();renderAnswers();renderDiffs();updateModeIntro();updateSummary();
+    document.body.classList.add("in-game");
+    $("game-card").classList.remove("hidden");$("result-card").classList.add("hidden");
+    window.scrollTo({top:0});
+    startRound();
+    return true;
+  }catch(e){try{localStorage.removeItem("cgw-game");}catch(_){}return false;}
+}
+
+/* ================= P5：個人數據與每週歌王 ================= */
+/* 伺服器戰績（POST /api/player/stats）：只用伺服器驗證過的成績算，算法見
+   MIGRATION-P5.md；下面的「本機紀錄」是瀏覽器自己記的，兩份分開顯示、不混在一起。
+   每週歌王（GET /api/weekly）：台北週一 00:00 結算上一週，固定比經典・普通・
+   選擇題・全部金曲・全站，每人只取最佳一局；本週冠軍只是暫定，結算後才進名人堂。 */
+async function loadServerStats(){
+  const sb=$("server-stats-body"),tb=$("trend-body"),hb=$("history-body");
+  if(!sb)return;
+  try{
+    if(!getPlayer())throw new Error("尚未建立玩家身分");
+    const d=await apiAuth("/api/player/stats",{});
+    const best=d.best_game?`${d.best_score.toLocaleString()} 分（${esc(d.best_game.mode)}・${d.best_game.correct}/${d.best_game.total}・${esc(d.best_game.date||"")}）`:"—";
+    sb.innerHTML=`<p>累計局數 <b>${d.games}</b>　答對率 <b>${d.accuracy}%</b>（${d.total_correct}/${d.total_questions}）</p>
+    <p>最高分 <b>${d.best_score.toLocaleString()}</b>　平均分 <b>${d.avg_score.toLocaleString()}</b></p>
+    <p class="muted">最佳單局：${best}</p>
+    <p>擅長歌手：<b>${d.top_artists.length?d.top_artists.map(a=>`${esc(a.name)} ${a.accuracy}%（${a.games} 局）`).join("、"):"還沒有玩滿 3 局的歌手"}</b></p>
+    <p>擅長類別：<b>${d.top_categories.length?d.top_categories.map(a=>`${esc(a.name)} ${a.accuracy}%（${a.games} 局）`).join("、"):"還沒有玩滿 3 局的類別"}</b></p>
+    ${(d.by_mode||[]).length?`<p class="muted">各模式：${d.by_mode.map(m=>`${esc(m.mode)} ${m.games} 局・${m.accuracy}%・最高 ${m.best.toLocaleString()} 分`).join("　")}</p>`:""}
+    <p class="muted">只算伺服器驗證過的成績（正式榜）；闖關／複習不上榜，不計入場次。</p>`;
+    const chg=d.trend_change;
+    tb.innerHTML=`${chg?`<p>最近有玩的兩週比較（${esc(chg.prev_week)} → ${esc(chg.week)}）：答對率 ${chg.accuracy_change>=0?"+":""}${chg.accuracy_change} 個百分點，平均分 ${chg.score_change>=0?"+":""}${chg.score_change} 分</p>`:"<p class='muted'>還沒有兩週以上的成績可以比較進步趨勢。</p>"}`+
+      (d.trend||[]).map(w=>`<p>${esc(w.week_start)} 那週：${w.games} 局・答對率 ${w.accuracy}%・平均分 ${w.avg_score.toLocaleString()}</p>`).join("");
+    hb.innerHTML=(d.history||[]).length
+      ?(d.history||[]).map(h=>`<p>${esc(h.date)}　${esc(h.mode)}：<b>${h.score.toLocaleString()} 分</b>　答對 ${h.correct}/${h.total}（${h.accuracy}%）</p>`).join("")
+      :"<p class='muted'>還沒有上榜的成績，先玩一局吧！</p>";
+  }catch(e){
+    sb.innerHTML=`<p>伺服器戰績讀不到（${esc(e.message||"連線失敗")}），玩一局或檢查連線後再開戰績頁看看。</p>`;
+    if(tb)tb.innerHTML="";if(hb)hb.innerHTML="";
+  }
+}
+/* 台北日期（用 UTC+8 換算，不靠瀏覽器時區）與 ISO 週：週一是一週的第一天。 */
+function taipeiTodayDate(){const d=new Date(Date.now()+8*3600*1000);return new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));}
+function mondayOf(dt){const d=new Date(dt);d.setUTCDate(d.getUTCDate()-((d.getUTCDay()+6)%7));return d;}
+function isoWeekKey(monday){
+  const thu=new Date(monday);thu.setUTCDate(thu.getUTCDate()+3);
+  const y=thu.getUTCFullYear();
+  const firstMon=mondayOf(new Date(Date.UTC(y,0,4)));
+  return y+"-W"+String(Math.round((thu-firstMon)/(7*86400000))+1).padStart(2,"0");
+}
+function fmtDate(dt){return dt.toISOString().slice(0,10);}
+let WEEKLY_MONDAY=null; // 目前看的週（週一），null 就是本週
+async function loadWeekly(){
+  const curMon=mondayOf(taipeiTodayDate());
+  const monday=WEEKLY_MONDAY||curMon;
+  const key=isoWeekKey(monday);
+  const isCurrent=monday.getTime()===curMon.getTime();
+  const end=new Date(monday.getTime()+6*86400000);
+  $("weekly-label").textContent=(isCurrent?"本週 ":key+" ")+fmtDate(monday)+"～"+fmtDate(end);
+  $("weekly-next").disabled=isCurrent;
+  try{
+    const d=await api("/api/weekly?week="+key);
+    const c=d.champion;
+    $("weekly-champion").textContent=c?`👑 ${d.is_current?"本週歌王（暫定）":"本週歌王"}：${c.name}`:"這週還沒有人上榜，快來當第一個歌王！";
+    $("weekly-detail").innerHTML=c?`<p style="font-size:26px;font-weight:800;margin:8px 0">${c.score.toLocaleString()} 分</p><p class="muted">答對 ${c.correct}/${c.total} · 先比答對率、再比總分 · 每人只取最佳一局</p>`:"";
+    $("weekly-podium").innerHTML=boardPodiumHtml(d.board||[]);
+    $("weekly-board").innerHTML=(d.board||[]).length?boardTableHtml(d.board,false):"<p class='muted'>這週還沒有人上榜。</p>";
+  }catch(e){$("weekly-champion").textContent="每週榜暫時讀不到。";$("weekly-board").innerHTML="";}
+  try{
+    const h=await api("/api/weekly/hall");
+    const cur=h.current&&h.current.champion;
+    const hall=(h.hall||[]).map(x=>`<p>👑 ${esc(x.week_key)}（${esc(x.week_start)}～）：<b>${esc(x.champion_name)}</b>　${x.champion_score.toLocaleString()} 分（${x.champion_correct}/${x.champion_total}）</p>`).join("");
+    $("weekly-hall").innerHTML=hall
+      ?hall+(cur?`<p class="muted">本週暫定：${esc(cur.name)} ${cur.score.toLocaleString()} 分（還沒結算，不算進名人堂）</p>`:"")
+      :(cur?`<p>還沒有結算過的週。</p><p class="muted">本週暫定：${esc(cur.name)} ${cur.score.toLocaleString()} 分</p>`:"<p class='muted'>還沒有結算過的週。</p>");
+  }catch(e){$("weekly-hall").innerHTML="<p class='muted'>名人堂暫時讀不到。</p>";}
+}
+async function loadHomeWeekly(){
+  try{
+    const d=await api("/api/weekly");
+    const c=d.champion;
+    $("home-weekly").innerHTML=c?`<p style="font-size:18px">👑 本週歌王（暫定）：<b>${esc(c.name)}</b></p><p class="muted">${c.score.toLocaleString()} 分 · 答對 ${c.correct}/${c.total} · 每週一 00:00 台北時間結算</p>`:"<p class='muted'>本週還沒有人上榜，快來當第一個歌王！</p>";
+  }catch(e){$("home-weekly").innerHTML="<p class='muted'>本週歌王暫時讀不到。</p>";}
+}
+$("weekly-prev").addEventListener("click",()=>{const cur=WEEKLY_MONDAY||mondayOf(taipeiTodayDate());WEEKLY_MONDAY=new Date(cur.getTime()-7*86400000);loadWeekly();});
+$("weekly-next").addEventListener("click",()=>{const cur=WEEKLY_MONDAY||mondayOf(taipeiTodayDate());const nxt=new Date(cur.getTime()+7*86400000);if(nxt<=mondayOf(taipeiTodayDate())){WEEKLY_MONDAY=nxt;loadWeekly();}});
+
+/* ================= P4：好友挑戰 ================= */
+/* 挑戰流程：結果頁「生成挑戰連結」→ 伺服器回 8 碼挑戰碼 → 朋友打開連結
+   （?challenge=XXXX）或在首頁輸入挑戰碼 → 挑戰頁看原玩家成績 →
+   開始挑戰（伺服器開一局挑戰局，同一組題目、同一順序、同一設定）→
+   結算後結果頁顯示原玩家 vs 挑戰者對比。題目與答案只存在伺服器端，
+   前端拿到的跟一般局一樣只有 question_id、試聽、選項，不洩漏答案。 */
+let CHALLENGE=null; // 目前打開的挑戰（伺服器回傳的挑戰內容）
+function challengeLink(code){return location.origin+location.pathname+"?challenge="+code;}
+function challengeRate(a){return a.total?Math.round(a.correct/a.total*100):0;}
+function challengeModeText(d){
+  const diff={easy:"輕鬆",normal:"普通",hell:"地獄"}[d.difficulty]||d.difficulty;
+  const ans=d.answer_mode==="typing"?"打字題":"選擇題";
+  return `${modeName(d.mode)}・${diff}・${ans}`;
+}
+function showChallengeCreate(){
+  // 一般局結算後：顯示「生成挑戰連結」按鈕（複習局不進這裡，挑戰局走 renderChallengeFinish）。
+  const box=$("challenge-box");if(!box)return;
+  box.classList.remove("hidden");
+  $("challenge-result").textContent="覺得這局打得不錯？生成挑戰連結傳給朋友，讓他用同一組題目跟你拚！";
+  $("challenge-create-wrap").classList.remove("hidden");
+  $("challenge-link-line").textContent="";
+  $("challenge-view-btn").classList.add("hidden");
+}
+function renderChallengeFinish(ch,f){
+  // 挑戰局結算後：顯示原玩家 vs 挑戰者對比（誰贏、答對率、總分）。
+  const box=$("challenge-box");if(!box)return;
+  box.classList.remove("hidden");
+  $("challenge-create-wrap").classList.add("hidden");
+  const meRate=challengeRate({correct:f.correct,total:f.total});
+  const ogRate=challengeRate({correct:ch.origin_correct,total:ch.origin_total});
+  const win=ch.winner==="challenger"?"🎉 你贏了！":ch.winner==="origin"?"原玩家贏了，再拚一次？":"🤝 平手！";
+  $("challenge-result").textContent=
+    `${win}　你 ${f.score.toLocaleString()} 分（${f.correct}/${f.total}，${meRate}%） vs ${ch.origin_name}（原玩家） ${ch.origin_score.toLocaleString()} 分（${ch.origin_correct}/${ch.origin_total}，${ogRate}%）`+
+    (ch.is_first_attempt?"　這是你第一次挑戰這組題目，成績已進排行榜、經驗值照原局模式算。":"　這是你重複挑戰同一組題目，成績只留著自己看，不進排行榜、不再給經驗值。");
+  $("challenge-link-line").textContent="";
+  const vb=$("challenge-view-btn");
+  vb.classList.remove("hidden");
+  vb.onclick=()=>openChallenge(ch.challenge_id);
+}
+$("challenge-create-btn").addEventListener("click",async()=>{
+  if(!G||!G.gameId)return;
+  const btn=$("challenge-create-btn");btn.disabled=true;
+  try{
+    const d=await apiAuth("/api/challenges",{game_id:G.gameId});
+    const link=challengeLink(d.challenge_id);
+    $("challenge-link-line").textContent="挑戰連結："+link;
+    try{await navigator.clipboard.writeText(link);$("challenge-link-line").textContent+="（已複製，傳給朋友吧！）";}
+    catch(e){$("challenge-link-line").textContent+="（複製失敗，請手動選取複製）";}
+    const vb=$("challenge-view-btn");
+    vb.classList.remove("hidden");
+    vb.onclick=()=>openChallenge(d.challenge_id);
+  }catch(e){
+    $("challenge-link-line").textContent="生成失敗："+e.message;
+  }
+  btn.disabled=false;
+});
+function renderChallengePage(d){
+  const o=d.origin, me=d.my_attempt, leader=d.leader;
+  $("challenge-page-msg").textContent=`挑戰碼 ${d.challenge_id}　${challengeModeText(d)}　${d.attempt_count} 人挑戰過　建立時間 ${d.created_at||""}`;
+  const leaderTxt=leader.type==="origin"
+    ?`目前領先：👤 ${esc(leader.name)}（原玩家） ${leader.score.toLocaleString()} 分（${leader.correct}/${leader.total}，${challengeRate(leader)}%）`
+    :`目前領先：🏆 ${esc(leader.name)}（挑戰者） ${leader.score.toLocaleString()} 分（${leader.correct}/${leader.total}，${challengeRate(leader)}%）`;
+  $("challenge-origin").innerHTML=
+    `<p style="font-size:18px">👤 ${esc(o.name)}（原玩家）：<b>${o.score.toLocaleString()} 分</b>　答對 ${o.correct}/${o.total}（${challengeRate(o)}%）</p>`+
+    `<p class="muted">${leaderTxt}</p>`+
+    (me?`<p><b>你的挑戰成績：${me.score.toLocaleString()} 分</b>（${me.correct}/${me.total}，${challengeRate(me)}%）　只算第一次完成的那局。</p>`:"");
+  $("challenge-attempts").innerHTML=d.attempts.length
+    ?"<h3>挑戰者成績</h3>"+d.attempts.map((a,i)=>`<p>${i+1}. ${esc(a.name)}：<b>${a.score.toLocaleString()} 分</b>　答對 ${a.correct}/${a.total}（${challengeRate(a)}%）</p>`).join("")
+    :"<p class='muted'>還沒有人挑戰，快來當第一個！</p>";
+  const sb=$("challenge-start-btn");sb.classList.remove("hidden");
+  $("challenge-start-msg").textContent=me?"你已經挑戰過一次了，再玩可以看自己的成績，但不進排行榜、不再給經驗值。":"";
+}
+async function openChallenge(code){
+  code=(code||"").trim().toUpperCase();
+  const homeMsg=$("challenge-home-msg");
+  if(!/^[A-Z0-9]{8}$/.test(code)){
+    if(homeMsg)homeMsg.textContent="挑戰碼格式不對：8 碼大寫英文字母或數字（不含 I、O、0、1）。";
+    return;
+  }
+  try{
+    await ensurePlayer();
+    const d=await apiAuth("/api/challenges/"+code,{});
+    CHALLENGE=d;
+    renderChallengePage(d);
+    if(homeMsg)homeMsg.textContent="";
+    document.querySelector('.nav button[data-tab="challenge"]').click();
+    window.scrollTo({top:0});
+  }catch(e){
+    if(homeMsg)homeMsg.textContent="打開挑戰失敗："+e.message;
+    else alert("打開挑戰失敗："+e.message);
+  }
+}
+async function startChallengeGame(){
+  const name=$("name-input").value.trim();
+  if(!name){$("challenge-start-msg").textContent="先回首頁填暱稱，你的分數才會上排行榜。";$("name-input").focus();return;}
+  if(!CHALLENGE)return;
+  store("cgw-name",name);
+  $("challenge-start-msg").textContent="正在開挑戰局（同一組題目），請稍等……";
+  try{
+    await ensurePlayer();
+    const d=await apiAuth("/api/challenges/"+CHALLENGE.challenge_id+"/start",{name});
+    G={gameId:d.game_id,challengeId:d.challenge_id||CHALLENGE.challenge_id,questions:d.questions,idx:d.next_index||0,score:d.score||0,correct:d.correct||0,combo:d.combo||0,maxCombo:d.max_combo||0,lives:d.lives!=null?d.lives:3,level:1,
+       items:d.items||{half:1,extend:1,change:1},extendUsed:0,extraSeconds:0,details:[],mode:d.mode,total:d.questions.length,
+       startTime:Date.now(),event:"none",difficulty:d.difficulty,answerMode:d.answer_mode};
+    selDiff=d.difficulty;selAnswer=d.answer_mode;
+    store("cgw-game",d.game_id);
+    $("challenge-start-msg").textContent="";
+    document.body.classList.add("in-game");
+    $("game-card").classList.remove("hidden");$("result-card").classList.add("hidden");
+    window.scrollTo({top:0});
+    startRound();
+  }catch(e){
+    $("challenge-start-msg").textContent="開局失敗："+e.message;
+  }
+}
+$("challenge-open-btn").addEventListener("click",()=>openChallenge($("challenge-code-input").value));
+$("challenge-code-input").addEventListener("keydown",e=>{if(e.key==="Enter")openChallenge($("challenge-code-input").value);});
+$("challenge-start-btn").addEventListener("click",startChallengeGame);
+$("back-home-challenge").addEventListener("click",()=>document.querySelector('.nav button[data-tab="home"]').click());
 
 /* ================= 初始化 ================= */
 async function init(){
+  ensurePlayer().catch(()=>{}); // 先建玩家身分（失敗也不擋首頁載入，開局時會再建）
   $("name-input").value=read("cgw-name","");
   // 房間：網址 ?room=XXXX 優先（分享連結打開就自動加入），否則用上次記住的房號
   let urlRoom="";
@@ -1469,7 +2083,7 @@ async function init(){
   if(boardView==="room"&&!myRoom)boardView="all";
   if(!["all","room","artist","era"].includes(championFrom))championFrom="all";
   if(championFrom==="room"&&!myRoom)championFrom="all";
-  if(championFrom==="artist"&&!boardArtist)championFrom="all";
+  if(championFrom==="artist"&&!boardArtists.length)championFrom="all";
   if(championFrom==="era"&&!boardEra)championFrom="all";
   store("cgw-board-view",boardView);
   boardScope=boardView==="room"?"room":"all";
@@ -1479,7 +2093,11 @@ async function init(){
   try{
     const d=await api("/api/catalog");ARTISTS=d.artists||[];
   }catch(e){ARTISTS=["周杰倫","蔡依林","五月天","林俊傑","孫燕姿","陳奕迅"];}
-  renderArtists("");renderTags();renderArtistFilter();loadHomeTop5();loadBoard();updateSprintUI();
+  renderArtists("");renderTags();renderArtistFilter();renderCatsFilter();loadHomeTop5();loadHomeWeekly();loadBoard();updateSprintUI();
+  // P4：挑戰連結 ?challenge=XXXX：先續玩未完成的局（若有），沒有才打開挑戰頁。
+  let urlChallenge="";
+  try{urlChallenge=(new URLSearchParams(location.search).get("challenge")||"").trim().toUpperCase();}catch(e){}
+  restoreGame().then(ok=>{if(!ok&&urlChallenge&&/^[A-Z0-9]{8}$/.test(urlChallenge))openChallenge(urlChallenge);});
   /* 首頁摺疊：房間、排行榜 Top 5 預設收起，只顯示開始玩；展開狀態存在瀏覽器。
      有加入房間時，房間摺疊自動展開，方便看房號／衝分賽。 */
   const roomFold=$("room-fold"),top5Fold=$("top5-fold");
@@ -1491,9 +2109,387 @@ async function init(){
     top5Fold.open=read("cgw-fold-top5",false);
     top5Fold.addEventListener("toggle",()=>store("cgw-fold-top5",top5Fold.open));
   }
+  const weeklyFold=$("weekly-fold");
+  if(weeklyFold){
+    weeklyFold.open=read("cgw-fold-weekly",false);
+    weeklyFold.addEventListener("toggle",()=>store("cgw-fold-weekly",weeklyFold.open));
+  }
   if(!sprintTimer)sprintTimer=setInterval(()=>{if(myRoom)updateSprintUI();},30000);
   // 記住全對：finishGame 會另外存，這裡不動
 }
+/* ================= P2：多人同步對戰（短輪詢＋伺服器端狀態機） ================= */
+/* 免費環境評估結論（見 MIGRATION-P2.md 第 1 節）：不用 WebSocket，改短輪詢 1.5 秒。
+   同步的關鍵是伺服器時間＋狀態機：同一題、同一順序、同一截止時間、全部在場的人
+   答完或時間到才進下一題。前端只是每 1.5 秒來問狀態，推播速度不影響公平性。
+   同步局沒有道具、沒有隨機事件，最後一首 ×2 保留；作答不立刻公布正確歌名，
+   等公布期全房間一起看，避免先答完的人把答案傳給還沒答的人。
+   斷線重連：玩家 ID＋session token＋sync_id 存在 localStorage，重新整理後回來
+   還能續玩（90 秒內沒輪詢就不算在「要等的人」裡，不會卡住整房）。 */
+let SYNC = null; // {room_code, sync_id, status, phase, last, meReady}
+let syncPollTimer = null, syncClockTimer = null, syncServerOffset = 0;
+let syncLastQid = "", syncAnsweredQid = "", syncReportedQid = "", syncPlayWatchdog = null;
+const SYNC_POLL_MS = 1500;
+
+function syncStopPoll(){
+  if(syncPollTimer){clearInterval(syncPollTimer);syncPollTimer=null;}
+  if(syncClockTimer){clearInterval(syncClockTimer);syncClockTimer=null;}
+  if(syncPlayWatchdog){clearTimeout(syncPlayWatchdog);syncPlayWatchdog=null;}
+  const a=$("sync-player");if(a){try{a.pause();}catch(e){}}
+}
+function syncSave(){store("cgw-sync-room",SYNC&&SYNC.room_code||"");store("cgw-sync-id",SYNC&&SYNC.sync_id||"");}
+function syncClearSaved(){try{localStorage.removeItem("cgw-sync-room");localStorage.removeItem("cgw-sync-id");}catch(e){}}
+function syncName(){
+  const n=$("name-input").value.trim();
+  if(!n){$("name-hint").textContent="先取一個暱稱，你的分數才會上排行榜";$("name-input").focus();$("name-input").scrollIntoView({behavior:"smooth",block:"center"});return "";}
+  store("cgw-name",n);return n;
+}
+function syncSettingsText(s){
+  if(!s)return "";
+  const diff={easy:"輕鬆",normal:"普通",hell:"地獄"}[s.difficulty]||s.difficulty||"";
+  const ans=s.answer_mode==="typing"?"打字":"選擇題";
+  const cats=(s.categories||[]).includes("all")?"全部金曲":(s.categories||[]).map(c=>{const x=CATS.find(v=>v[0]===c);return x?x[1]:c;}).join("、");
+  const arts=(s.artists||[]).length?s.artists.join("、"):"不指定歌手";
+  const yrs=(s.year_ranges||[]).length?s.year_ranges.map(r=>`${r[0]}–${r[1]}`).join("、"):"全部年代";
+  return `${s.count||""} 首 · 每題 ${s.answer_seconds||""} 秒 · ${diff} · ${ans} · ${cats} · ${arts} · ${yrs}`;
+}
+function syncSettingsPayload(){
+  const yrRanges=selYears.has("all")?[]:[...selYears].map(id=>{const y=YEARS.find(v=>v[0]===id);return y?`${y[2]}-${y[3]}`:null;}).filter(Boolean);
+  const scoreEra=(selYears.size===1&&!selYears.has("all"))?[...selYears][0]:"";
+  return {count:+$("sync-count").value, answer_seconds:+$("sync-seconds").value,
+    categories:[...selCats], artists:[...selArtists], year_ranges:yrRanges,
+    difficulty:selDiff, answer_mode:selAnswer, era:scoreEra};
+}
+/* ---- 大廳 ---- */
+function syncRenderLobby(d){
+  SYNC=SYNC||{};
+  SYNC.room_code=d.room_code;SYNC.status=d.status;SYNC.sync_id=d.sync_id||SYNC.sync_id||"";
+  $("sync-create-wrap").classList.add("hidden");
+  $("sync-lobby").classList.remove("hidden");
+  $("sync-lobby-code").textContent=d.room_code;
+  $("sync-lobby-settings").textContent=syncSettingsText(d.settings);
+  const me=d.players.find(p=>p.is_me);
+  SYNC.meReady=!!(me&&me.ready);
+  const shown=(d.players||[]).filter(p=>!p.left);
+  $("sync-lobby-players").innerHTML=shown.length?shown.map(p=>
+    `<div class="board-row"><span>${esc(p.name)}${p.is_host?" 👑 房主":""}${p.is_me?"（我）":""}</span><span>${p.ready?"✅ 已準備":"⏳ 等待準備"}</span></div>`).join("")
+    :"<p class='muted'>還沒有人。</p>";
+  $("sync-ready-btn").textContent=SYNC.meReady?"↩️ 取消準備":"✅ 我準備好了";
+  $("sync-start-btn").style.display=(me&&me.is_host&&d.status==="lobby")?"":"none";
+  $("sync-ready-btn").style.display=d.status==="lobby"?"":"none";
+  $("sync-lobby-msg").textContent=d.status==="playing"&&!d.sync_id
+    ?"這場已經打完，等房主按「再戰一局」回大廳。"
+    :d.status==="playing"?"這間房已經開局了。":"等人齊了、都按準備好，房主就能開始。";
+  syncSave();
+  // 有進行中的局就進遊戲；但正在玩單人局時不要搶走畫面，只更新大廳。
+  if(d.status==="playing"&&d.sync_id){
+    if($("game-card").classList.contains("hidden")&&$("sync-game-card").classList.contains("hidden")){
+      syncEnterGame(d.sync_id);
+    }
+  }
+}
+async function syncPollLobby(){
+  if(!SYNC||!SYNC.room_code)return;
+  try{
+    const d=await apiAuth(`/api/sync/rooms/${SYNC.room_code}/state`,{name:read("cgw-name","")||""});
+    syncRenderLobby(d);
+  }catch(e){
+    if(/找不到這個房間/.test(e.message||"")){syncLeaveLocal("房間已經不存在了。");}
+  }
+}
+function syncStartLobbyPoll(){syncStopPoll();syncPollTimer=setInterval(syncPollLobby,SYNC_POLL_MS);}
+async function syncCreate(){
+  const name=syncName();if(!name)return;
+  $("sync-msg").textContent="建立房間中……";
+  try{
+    await ensurePlayer();
+    const d=await apiAuth("/api/sync/rooms",{name,settings:syncSettingsPayload()});
+    SYNC={room_code:d.room_code};
+    $("sync-msg").textContent="";
+    const lobby=await apiAuth(`/api/sync/rooms/${d.room_code}/state`,{name});
+    syncRenderLobby(lobby);syncStartLobbyPoll();
+  }catch(e){$("sync-msg").textContent="建立失敗："+e.message;}
+}
+async function syncJoin(code){
+  code=(code||$("sync-join-input").value||"").trim().toUpperCase();
+  if(!isRoomCode(code)){$("sync-msg").textContent="房號是 4 碼英文字母＋數字，例如 A7K9。";return;}
+  const name=syncName();if(!name)return;
+  $("sync-msg").textContent="加入房間中……";
+  try{
+    await ensurePlayer();
+    const d=await apiAuth(`/api/sync/rooms/${code}/join`,{name});
+    SYNC={room_code:code};
+    $("sync-msg").textContent="";
+    syncRenderLobby(d);syncStartLobbyPoll();
+  }catch(e){$("sync-msg").textContent="加入失敗："+e.message;}
+}
+async function syncReady(){
+  if(!SYNC||!SYNC.room_code)return;
+  try{
+    const d=await apiAuth(`/api/sync/rooms/${SYNC.room_code}/ready`,{ready:!SYNC.meReady});
+    syncRenderLobby(d);
+  }catch(e){$("sync-lobby-msg").textContent="切換準備失敗："+e.message;}
+}
+async function syncStart(){
+  if(!SYNC||!SYNC.room_code)return;
+  $("sync-lobby-msg").textContent="正在向 iTunes 抓歌曲，請稍等……";
+  try{
+    const d=await apiAuth(`/api/sync/rooms/${SYNC.room_code}/start`,{});
+    SYNC.sync_id=d.sync_id;syncSave();
+    syncEnterGame(d.sync_id);
+  }catch(e){$("sync-lobby-msg").textContent="開始失敗："+e.message;}
+}
+async function syncLeaveLobby(){
+  if(!SYNC||!SYNC.room_code)return;
+  try{await apiAuth(`/api/sync/rooms/${SYNC.room_code}/leave`,{});}catch(e){}
+  syncLeaveLocal("已離開同步對戰房間。");
+}
+function syncLeaveLocal(msg){
+  syncStopPoll();
+  SYNC=null;syncClearSaved();
+  $("sync-create-wrap").classList.remove("hidden");
+  $("sync-lobby").classList.add("hidden");
+  if(msg)$("sync-msg").textContent=msg;
+}
+/* ---- 遊戲 ---- */
+function syncEnterGame(syncId){
+  SYNC=SYNC||{};SYNC.sync_id=syncId;syncSave();
+  syncStopPoll();
+  syncLastQid="";syncAnsweredQid="";syncReportedQid="";
+  document.body.classList.add("in-game");
+  $("game-card").classList.add("hidden");$("result-card").classList.add("hidden");
+  $("sync-game-card").classList.remove("hidden");
+  $("sg-finished").classList.add("hidden");$("sg-play").classList.add("hidden");
+  $("sg-countdown").classList.remove("hidden");
+  $("sync-eq").innerHTML=Array.from({length:16},(_,i)=>`<i style="height:${20+((i*37)%70)}%;animation-delay:${i*0.07}s"></i>`).join("");
+  window.scrollTo({top:0});
+  syncPollTimer=setInterval(syncPollGame,SYNC_POLL_MS);
+  syncClockTimer=setInterval(syncTickClock,250);
+  syncPollGame();
+}
+async function syncPollGame(){
+  if(!SYNC||!SYNC.sync_id)return;
+  try{
+    const d=await apiAuth(`/api/sync/${SYNC.sync_id}/state`,{});
+    syncRenderGame(d);
+  }catch(e){
+    if(/找不到這場同步對戰/.test(e.message||"")){syncBackHome("這場同步對戰已經不在了。");}
+  }
+}
+function syncNowMs(){return Date.now()+syncServerOffset;}
+function syncTickClock(){
+  const d=SYNC&&SYNC.last;if(!d)return;
+  const now=syncNowMs();
+  if(d.status==="countdown"||d.phase==="countdown"){
+    const left=Math.max(0,Math.ceil(((d.countdown_ends_at_ms||now)-now)/1000));
+    $("sg-countdown-num").textContent=left;
+    return;
+  }
+  if(d.status==="playing"&&d.phase==="playing"&&d.deadline_ms){
+    const left=Math.max(0,(d.deadline_ms-now)/1000);
+    $("sg-timer").textContent=`⏱ 剩 ${left.toFixed(1)} 秒`;
+  }else if(d.phase==="reveal"&&d.reveal_started_at_ms){
+    const left=Math.max(0,5-(now-d.reveal_started_at_ms)/1000);
+    $("sg-timer").textContent=`⏱ 公布中 剩 ${left.toFixed(1)} 秒`;
+  }
+}
+function syncRenderStandings(d){
+  const list=(d.standings||[]).map(s=>{
+    const p=(d.players||[]).find(x=>x.player_id===s.player_id)||{};
+    const state=s.left?"🚪 已離開":d.phase==="playing"?(p.answered===true?"✅ 已答":p.answered===false?"⏳ 思考中":""):"";
+    return `<div class="board-row"><span>${s.rank}. ${esc(s.name)}${p.is_me?"（我）":""}</span><span>${s.score.toLocaleString()} 分 · 答對 ${s.correct} ${state}</span></div>`;
+  }).join("");
+  $("sync-standings").innerHTML=list||"<p class='muted'>還沒有分數。</p>";
+}
+function syncRenderGame(d){
+  SYNC.last=d;SYNC.status=d.status;SYNC.phase=d.phase;
+  syncServerOffset=(d.server_now_ms||Date.now())-Date.now();
+  const me=(d.players||[]).find(p=>p.is_me);
+  $("sg-score").textContent=me?`我的分數 ${me.score.toLocaleString()} 分 · 答對 ${me.correct}`:"";
+  if(d.status==="countdown"||d.phase==="countdown"){
+    $("sg-countdown").classList.remove("hidden");$("sg-play").classList.add("hidden");$("sg-finished").classList.add("hidden");
+    $("sg-progress").textContent="同步對戰";
+    syncRenderStandings(d);syncTickClock();
+    return;
+  }
+  if(d.status==="finished"){
+    const a=$("sync-player");try{a.pause();}catch(e){}
+    $("sg-countdown").classList.add("hidden");$("sg-play").classList.add("hidden");
+    const f=d.finished||{standings:d.standings};
+    const st=f.standings||[];
+    const top=st.slice(0,3);
+    const medal=["🥇","🥈","🥉"];
+    $("sg-finished").innerHTML=
+      `<h2>🏆 同步對戰結束</h2>`+
+      (top.length?`<p style="font-size:20px;font-weight:800">${top.map((s,i)=>`${medal[i]} ${esc(s.name)} ${s.score.toLocaleString()} 分`).join("<br>")}</p>`:"")+
+      `<div style="text-align:left;max-width:420px;margin:0 auto">${st.map(s=>`<div class="board-row"><span>${s.rank}. ${esc(s.name)}${s.left?" 🚪":""}</span><span>${s.score.toLocaleString()} 分 · 答對 ${s.correct}</span></div>`).join("")}</div>`+
+      ((f.xp&&me&&f.xp[me.player_id])?`<p><b>本局經驗值 ＋${f.xp[me.player_id].xp_gained}</b>　累積 ${f.xp[me.player_id].xp_total.toLocaleString()} 經驗值 — ${f.xp[me.player_id].rank}${f.xp[me.player_id].leveled_up?` 🎉 升級了！從「${f.xp[me.player_id].rank_before}」升到「${f.xp[me.player_id].rank}」`:""}</p>`:"")+
+      `<p style="text-align:center;margin-top:16px">`+
+      (me&&me.is_host?`<button class="btn gold" id="sync-rematch-btn">↻ 再戰一局</button> `:"")+
+      `<button class="btn" id="sync-back-home-btn">回首頁</button></p>`+
+      `<p class="muted">成績已寫入同步排行榜（先比答對率、再比總分）。</p>`;
+    $("sg-finished").classList.remove("hidden");
+    $("sg-progress").textContent="同步對戰 · 已結束";
+    $("sg-timer").textContent="";
+    syncRenderStandings(d);
+    const rb=$("sync-rematch-btn");if(rb)rb.addEventListener("click",syncRematch);
+    const hb=$("sync-back-home-btn");if(hb)hb.addEventListener("click",()=>syncBackHome(""));
+    return;
+  }
+  // 進行中
+  $("sg-countdown").classList.add("hidden");$("sg-play").classList.remove("hidden");$("sg-finished").classList.add("hidden");
+  $("sg-progress").textContent=`第 ${d.current_index+1} / ${d.count} 首`;
+  syncRenderStandings(d);
+  if(d.phase==="playing"&&d.question){
+    const q=d.question;
+    $("sync-reveal").classList.add("hidden");
+    if(q.question_id!==syncLastQid){
+      syncLastQid=q.question_id;syncAnsweredQid="";syncReportedQid="";
+      $("sync-round-msg").textContent="";
+      $("sync-artwork").removeAttribute("src");$("sync-artwork").style.visibility="hidden";$("sync-artwork-note").style.display="flex";
+      $("sync-clip-label").textContent=`片段播放中 · 本題 ${((d.settings||{}).answer_seconds||30)} 秒內作答`;
+      $("sync-play-btn").classList.add("hidden");
+      syncRenderAnswer(q,d.settings||{});
+      const a=$("sync-player");
+      a.src=q.previewUrl;
+      syncPlayCurrent();
+      if(syncPlayWatchdog)clearTimeout(syncPlayWatchdog);
+      syncPlayWatchdog=setTimeout(()=>{
+        if(a.readyState<2&&syncLastQid===q.question_id)syncReportFailure();
+      },8000);
+    }
+    syncTickClock();
+  }else if(d.phase==="reveal"&&d.reveal){
+    const a=$("sync-player");try{a.pause();}catch(e){}
+    const r=d.reveal;
+    if(r.skipped){
+      $("sync-reveal").innerHTML=`<p style="font-size:18px;font-weight:800">這題全房間統一跳過</p><p class="muted">試聽播不出來，不計分、不計錯。</p>`;
+    }else{
+      const art=$("sync-artwork");
+      if(r.artworkUrl){art.src=r.artworkUrl;art.style.visibility="visible";$("sync-artwork-note").style.display="none";}
+      const rows=(d.standings||[]).map(s=>{
+        const ans=(r.answers||{})[s.player_id]||{};
+        return `<div class="board-row"><span>${esc(s.name)}</span><span>${ans.right?"✅ 答對":"❌ 答錯"}${ans.gained?` +${ans.gained} 分`:""}</span></div>`;
+      }).join("");
+      $("sync-reveal").innerHTML=
+        `<p style="font-size:18px;font-weight:800">正確答案：${esc(r.correct_title)} — ${esc(r.correct_artist)}</p>${rows}`;
+    }
+    $("sync-reveal").classList.remove("hidden");
+    syncTickClock();
+  }
+}
+function syncRenderAnswer(q,settings){
+  const area=$("sync-answer-area");
+  if(settings.answer_mode==="typing"){
+    area.innerHTML=`<div style="display:flex;gap:8px;margin-top:12px"><input type="text" id="sync-type-input" maxlength="50" placeholder="輸入歌名" style="flex:1"><button class="btn" id="sync-type-submit" style="flex:0 0 auto">送出</button></div><p class="muted" style="text-align:center">打字：差 1–2 個字會提示再試一次，不算答過。</p>`;
+    const inp=$("sync-type-input");
+    inp.focus();
+    $("sync-type-submit").addEventListener("click",()=>syncAnswer({answer_text:inp.value}));
+    inp.addEventListener("keydown",e=>{if(e.key==="Enter")syncAnswer({answer_text:inp.value});});
+  }else{
+    area.innerHTML=`<div class="opts" style="margin-top:12px">${(q.options||[]).map(o=>
+      `<button class="opt" data-oid="${esc(o.option_id)}">${esc(o.title)}<small>${esc(o.artist||"")}${o.year?" · "+o.year:""}</small></button>`).join("")}</div>`;
+    area.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>syncAnswer({option_id:b.dataset.oid})));
+  }
+}
+async function syncAnswer(payload){
+  if(!SYNC||!SYNC.sync_id||!SYNC.last||!SYNC.last.question)return;
+  const qid=SYNC.last.question.question_id;
+  if(syncAnsweredQid===qid)return;
+  if(payload.answer_text!==undefined&&!String(payload.answer_text||"").trim()){$("sync-round-msg").textContent="請先輸入歌名。";return;}
+  try{
+    const r=await apiAuth(`/api/sync/${SYNC.sync_id}/answer`,Object.assign({question_id:qid},payload));
+    if(r.close){$("sync-round-msg").textContent="差一點點，再試一次！";return;}
+    syncAnsweredQid=qid;
+    document.querySelectorAll("#sync-answer-area button").forEach(b=>b.disabled=true);
+    $("sync-round-msg").textContent=r.correct?`答對了！+${r.gained} 分 🎉（正確歌名等公布期一起看）`:"答錯了，等公布期看正確答案。";
+    if(SYNC.last){const me=(SYNC.last.players||[]).find(p=>p.is_me);if(me){me.score=r.score;me.correct=r.correct_count;me.answered=true;syncRenderStandings(SYNC.last);$("sg-score").textContent=`我的分數 ${r.score.toLocaleString()} 分 · 答對 ${r.correct_count}`;}}
+  }catch(e){$("sync-round-msg").textContent="送出失敗："+e.message;}
+}
+function syncPlayCurrent(){
+  const a=$("sync-player");
+  const p=a.play&&a.play();
+  if(p&&p.catch)p.catch(()=>{$("sync-play-btn").classList.remove("hidden");});
+}
+async function syncReportFailure(){
+  if(!SYNC||!SYNC.sync_id||!SYNC.last||!SYNC.last.question)return;
+  const qid=SYNC.last.question.question_id;
+  if(syncReportedQid===qid)return;
+  syncReportedQid=qid;
+  $("sync-round-msg").textContent="這首試聽播不出來，正在請伺服器全房間統一處理……";
+  try{
+    const d=await apiAuth(`/api/sync/${SYNC.sync_id}/report-failure`,{question_id:qid});
+    if(d.replaced)$("sync-round-msg").textContent="已全房間統一換題，不扣分、不計錯。";
+    else if(d.skipped)$("sync-round-msg").textContent="這題全房間統一跳過，不計分、不計錯。";
+    else if(d.already_reported)$("sync-round-msg").textContent="已經有人回報了，正在全房間統一處理……";
+  }catch(e){$("sync-round-msg").textContent="回報失敗："+e.message;}
+}
+async function syncQuit(){
+  if(!SYNC||!SYNC.sync_id)return;
+  try{await apiAuth(`/api/sync/${SYNC.sync_id}/leave`,{});}catch(e){}
+  syncBackHome("已離開這場同步對戰，其他人繼續打不受影響。");
+}
+async function syncRematch(){
+  if(!SYNC||!SYNC.sync_id)return;
+  try{
+    const d=await apiAuth(`/api/sync/${SYNC.sync_id}/rematch`,{});
+    syncStopPoll();
+    $("sync-game-card").classList.add("hidden");
+    document.body.classList.remove("in-game");
+    window.scrollTo({top:0});
+    syncRenderLobby(d);syncStartLobbyPoll();
+  }catch(e){$("sync-game-msg").textContent="再戰一局失敗："+e.message;}
+}
+function syncBackHome(msg){
+  syncStopPoll();
+  const code=SYNC&&SYNC.room_code;
+  SYNC=code?{room_code:code}:null;
+  if(!SYNC)syncClearSaved();else syncSave();
+  $("sync-game-card").classList.add("hidden");
+  document.body.classList.remove("in-game");
+  window.scrollTo({top:0});
+  if(msg)$("sync-msg").textContent=msg;
+  if(code){syncPollLobby();syncStartLobbyPoll();}
+}
+/* ---- 斷線重連：重新整理回來，照 localStorage 的 sync_id／房號續玩 ---- */
+async function syncResume(){
+  const q=new URLSearchParams(location.search);
+  const invite=(q.get("syncroom")||"").toUpperCase();
+  if(invite&&isRoomCode(invite)){
+    $("sync-join-input").value=invite;
+    $("sync-msg").textContent="朋友邀請你加入同步對戰房間 "+invite+"，填好暱稱後按「加入同步房間」。";
+  }
+  const sid=read("cgw-sync-id",""),room=read("cgw-sync-room","");
+  if(sid){
+    try{
+      const d=await apiAuth(`/api/sync/${sid}/state`,{});
+      if(d.status==="countdown"||d.status==="playing"){
+        SYNC={room_code:d.room_code,sync_id:sid};
+        syncEnterGame(sid);syncRenderGame(d);
+        return;
+      }
+    }catch(e){}
+  }
+  if(room&&isRoomCode(room)){
+    try{
+      const d=await apiAuth(`/api/sync/rooms/${room}/state`,{name:read("cgw-name","")||""});
+      SYNC={room_code:room};
+      syncRenderLobby(d);syncStartLobbyPoll();
+    }catch(e){syncClearSaved();}
+  }
+}
+$("sync-create-btn").addEventListener("click",syncCreate);
+$("sync-join-btn").addEventListener("click",()=>syncJoin());
+$("sync-join-input").addEventListener("keydown",e=>{if(e.key==="Enter")syncJoin();});
+$("sync-ready-btn").addEventListener("click",syncReady);
+$("sync-start-btn").addEventListener("click",syncStart);
+$("sync-leave-lobby-btn").addEventListener("click",syncLeaveLobby);
+$("sync-copy-code-btn").addEventListener("click",()=>{if(SYNC&&SYNC.room_code)copyText(SYNC.room_code,"同步房號已複製！");});
+$("sync-copy-link-btn").addEventListener("click",()=>{if(SYNC&&SYNC.room_code)copyText(location.origin+location.pathname+"?syncroom="+SYNC.room_code,"同步對戰邀請連結已複製！朋友打開就會看到加入提示。");});
+$("sync-quit-btn").addEventListener("click",syncQuit);
+$("sync-play-btn").addEventListener("click",()=>{syncPlayCurrent();$("sync-play-btn").classList.add("hidden");});
+$("sync-player").addEventListener("error",()=>syncReportFailure());
+syncResume();
+
 init();
 // finishGame 補存最後一局（供成就「全對王者」判斷）
 const _finish=finishGame;
