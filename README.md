@@ -6,6 +6,13 @@
 
 線上版本：https://cai-ge-wang.onrender.com
 
+> **分數永久保存（2026-12-11 新增）：** 分數改存 Neon 免費 PostgreSQL，不再只靠 Render 上的
+> `scores.db` 檔案，休眠／重開／重新部署都不會再清空排行榜。設定方法見下方
+> 「讓分數永久保存（Neon 免費 Postgres）」一節，只要做 3 步：去 Neon 開免費資料庫、
+> 複製連線字串、貼到 Render 的環境變數 `DATABASE_URL`，重新部署就好了。
+> 沒設定 `DATABASE_URL` 時，程式會退回本機 SQLite `scores.db`（本機測試用），
+> 線上那份還是會在重開時不見——所以上傳後一定要照教學把 `DATABASE_URL` 設定好。
+
 ## 這個版本有什麼
 
 | 功能 | 說明 |
@@ -21,7 +28,8 @@
 | 錯題本 | 答錯自動存入，可重聽 30 秒試聽、可移除、可開複習挑戰（最多 10 首） |
 
 個人進度（暱稱、段位、成就、錯題本、闖關解鎖）存在瀏覽器 localStorage，因為這個版本沒有登入；
-共用排行榜存在伺服器 `scores.db`，大家看到的是同一份。
+共用排行榜存在伺服器資料庫：有設定 `DATABASE_URL` 時存在 Neon 免費 PostgreSQL（永久保存），
+沒有設定時存在伺服器本機的 `scores.db`（SQLite），大家看到的是同一份。
 
 ## 資料夾裡有什麼
 
@@ -29,9 +37,9 @@
 |---|---|
 | `server.py` | 伺服器程式：送網頁、出題（即時向 iTunes 抓 30 秒試聽與封面）、收分數、存進資料庫、算排行榜 |
 | `public/index.html` | 完整版遊戲網頁：全部畫面與玩法都在這一個檔案裡 |
-| `requirements.txt` | 寫明不需要安裝任何套件 |
+| `requirements.txt` | 要安裝的套件：`psycopg[binary]`（PostgreSQL 驅動） |
 | `.gitignore` | 叫 GitHub 忽略資料庫檔案和快取 |
-| `scores.db` | 分數資料庫，第一次執行 `server.py` 時自動產生，不用上傳 |
+| `scores.db` | 本機測試用的 SQLite 分數資料庫，第一次執行 `server.py` 時自動產生，不用上傳；線上正式環境改用 Neon Postgres，不用這個檔案 |
 
 ## 共用排行榜是怎麼運作的
 
@@ -39,8 +47,9 @@
 
 1. 你和朋友都打開同一個網址，看到的是同一台伺服器送出的網頁。
 2. 玩完遊戲、輸入名字、按下送出，瀏覽器把分數用 `POST /api/scores` 傳給伺服器。
-3. 伺服器檢查分數沒問題，就把它存進 `scores.db`（SQLite 資料庫，一個檔案就是整個資料庫）。
-4. 任何人打開排行榜，瀏覽器用 `GET /api/leaderboard` 向伺服器要前 50 名，伺服器從資料庫讀出來回傳。
+3. 伺服器檢查分數沒問題，就把它存進資料庫（有 `DATABASE_URL` 時存 Neon PostgreSQL，
+   沒有時存本機 `scores.db` SQLite 資料庫，一個檔案就是整個資料庫）。
+4. 任何人打開排行榜，瀏覽器用 `GET /api/leaderboard` 向伺服器要排行榜，伺服器從資料庫讀出來回傳（無上限，先比答對率、再比總分，一個名字只留最高分）。
 
 因為分數都存在同一台伺服器的同一個資料庫，所以大家看到的是同一份排行榜。
 如果你只在本機執行（`localhost`），只有你自己的電腦連得到；放到網路上之後，朋友才能一起玩。
@@ -79,7 +88,8 @@
 > 直接到 GitHub 的 `cai-ge-wang` 儲存庫，把新的 `server.py` 和 `public/index.html` 上傳覆蓋
 > （點檔案進去按 `Edit`／或用 `uploading an existing file` 再傳一次），按 `Commit changes`，
 > Render 偵測到 GitHub 有新提交就會自動重新部署，幾分鐘後新版就上線了。
-> 舊的排行榜分數在免費方案重部署時可能被清空（見下方限制）。
+> 設定好 `DATABASE_URL` 之後，重新部署不會再清空排行榜；
+> 還沒設定 `DATABASE_URL` 之前，免費方案重部署時分數可能被清空（見下方限制）。
 
 ### 第 2 步：在 Render 開一個免費 Web Service
 
@@ -89,32 +99,101 @@
 4. 填寫設定：
    - **Name**：`cai-ge-wang`（會變成網址的一部分）
    - **Runtime**：`Python 3`
-   - **Build Command**：留空（我們沒有要安裝的套件）
+   - **Build Command**：`pip install -r requirements.txt`（要裝 PostgreSQL 驅動 `psycopg`，不能留空）
    - **Start Command**：`python server.py`
    - **Instance Type**：選 `Free`
 5. 按 `Create Web Service`（或 `Deploy web service`），等幾分鐘部署完成。
 6. 部署好之後，頁面上方會出現一個網址，像是 `https://cai-ge-wang.onrender.com`，
    把它複製起來，傳給朋友，就是共用排行榜的連結了。
+7. **接著一定要做下一節「讓分數永久保存」**，把 `DATABASE_URL` 設定好，
+   否則分數還是存在 Render 的 `scores.db`，重開／重新部署時可能不見。
+
+## 讓分數永久保存（Neon 免費 Postgres，3 步）
+
+為什麼要做這一步：分數本來存在 Render 免費方案的 `scores.db` 檔案裡，
+Render 休眠／重開／重新部署時，這個檔案可能被清空——2026-12-11 線上排行榜
+就這樣被清空過一次。改存 Neon 的 PostgreSQL 之後，分數存在 Neon 的資料庫裡，
+跟 Render 的伺服器分開，Render 怎麼重開、重新部署，分數都不會不見。
+
+Neon 免費方案不用信用卡，一個帳號可以開 1 個免費專案、512 MB 空間，
+對這個小遊戲來說非常夠用（幾萬筆分數也才幾 MB）。
+
+### 第 1 步：去 Neon 開一個免費資料庫
+
+1. 到 [neon.tech](https://neon.tech) 按 `Sign Up`，用 GitHub 帳號登入（跟 Render 一樣用 GitHub 最方便）。
+2. 按 `Create Project`（建立專案）。
+3. 填寫：
+   - **Project name**：`cai-ge-wang`（名字可以自己取）
+   - **Region**：選 `Singapore`（新加坡，離台灣最近，連線最快）
+   - **Postgres version**：預設的就可以，不用改
+4. 按 `Create Project`，等一下就建好了。
+5. 建好後頁面會顯示連線資訊，點 `Connection string`（或 `.env`），
+   複製那一整串，長這樣（密碼是你自己的，不要貼給別人）：
+   ```
+   postgresql://你的帳號:你的密碼@ep-xxxxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
+   ```
+   > 如果只看到分開的 Host／User／Password，Neon 頁面上有個 `Connection string`
+   > 的切換，點它就會顯示整串；整串裡一定要有 `?sslmode=require`，沒有的話自己在尾巴加上。
+
+### 第 2 步：把連線字串貼到 Render 的環境變數
+
+1. 到 [render.com](https://render.com) 打開你的 `cai-ge-wang` 服務。
+2. 左邊選單點 `Environment`（環境變數）。
+3. 按 `Add Environment Variable`（新增環境變數）：
+   - **Key**：`DATABASE_URL`
+   - **Value**：貼上第 1 步複製的那整串連線字串
+4. 按 `Save Changes`，Render 會自動重新部署（幾分鐘）。
+
+### 第 3 步：確認分數真的進了 Postgres
+
+1. 等部署完成，打開 `https://cai-ge-wang.onrender.com/api/health`，
+   應該看到 `{"ok": true, "db": "postgres"}`。
+   如果看到 `"db": "sqlite"`，表示 `DATABASE_URL` 沒設定好（打錯字或沒存到），
+   回第 2 步再檢查一次；也可以到 Render 服務的 `Logs` 看有沒有
+   `[警告] 連不上 Postgres` 那行。
+2. 玩一局、送出分數，確認排行榜有你的名字。
+3. **真正驗證一次**：到 Render 服務頁面按 `Manual Deploy` → `Redeploy`
+   （或 `Restart`），等服務重新啟動後，再打開排行榜——分數還在，
+   就表示永久保存成功了，以後再也不怕重開清空。
+   > 第一次設定好之後，排行榜會是空的（舊的 `scores.db` 分數不會自動搬過去，
+   > 而且線上那份在 2026-12-11 已經被清空了，本來就沒東西可搬）。
+   > 從設定好那一刻起的新分數，都會永久保存。
+
+### Neon 免費方案的限制（老實說）
+
+1. **閒置會睡覺，但分數不會不見。** Neon 免費方案閒置約 5 分鐘後會縮到 0，
+   下一個人連線時要等幾秒喚醒（第一次查詢慢一點，之後就正常），
+   資料本身一直都在，不會像 Render 的 `scores.db` 那樣被清空。
+2. **連線數有限。** 免費方案同時連線數大約 100 個。這個遊戲的寫法是
+   每次請求開一個新連線、用完馬上關掉，不會佔著連線不放，幾十個人同時玩也沒問題；
+   但如果很多人同時在同一秒送分，極少數請求可能要多等一下才連上。
+3. **不要把連線字串貼給別人。** 那串字裡有資料庫密碼，知道的人就能直接讀／改資料庫。
+   只貼在 Render 的環境變數裡就好，不要貼到 GitHub、不要貼到群組。
+4. **如果 `DATABASE_URL` 打錯或 Neon 掛掉**，程式會印出警告並暫時退回本機 SQLite，
+   網站不會掛掉、還能玩，但那段時間的分數是存在 Render 的 `scores.db`、不是 Postgres，
+   下次重開可能會不見。看到排行榜怪怪的，先到 Render `Logs` 看有沒有
+   `[警告] 連不上 Postgres`，有的話就檢查 `DATABASE_URL` 是否正確。
 
 ## 伺服器提供的 API
 
-- `GET /api/health`：回 `{"ok": true}`，用來確認伺服器還活著。
+- `GET /api/health`：回 `{"ok": true, "db": "postgres"}`（或 `"sqlite"`），用來確認伺服器還活著、以及現在用哪種資料庫。
 - `GET /api/catalog`：回 66 位歌手與 14 類分類。
 - `GET /api/questions?categories=mandarin&artists=&yearMin=0&yearMax=0&count=10&mode=classic`：
   出題。`mode=daily` 時用台北日期當種子，全台同組題目。
 - `POST /api/scores`：送分數，`{"name","score","correct","total","mode"}`，通過檢查才存進資料庫。
-- `GET /api/leaderboard?period=all|today|week&mode=`：前 50 名，排序為分數 → 送出時間。
+- `GET /api/leaderboard?period=all|today|week&mode=&room=&artist=&era=&minutes=`：排行榜無上限，
+  排序先比答對率、再比總分，同分取最早那局；一個名字只留最高分那一局；
+  沒帶 `room` 時只看沒加入房間的分數（房間分數只在房間裡比）。
 
 ## 免費方案要注意的事（老實說）
 
 1. **免費服務會睡覺。** Render 免費方案在一段時間沒人使用後會休眠，
    第一個人打開時要等 30 秒到 1 分鐘才會醒來，之後就正常了。
    朋友如果說「打不開」，請他等一下、重新整理一次就好。
-2. **分數可能會在重新部署時不見。** 分數存在 `scores.db` 這個檔案裡，
-   Render 免費方案重開或重新部署時，檔案可能被清空。
-   跟朋友玩玩是完全夠用的；如果以後想讓分數永久保存，
-   就要改用 Render 的 Persistent Disk（付費）或接一個正式的資料庫（例如 PostgreSQL），
-   到時再升級就好，不用現在煩惱。
+2. **分數不會再因為重新部署不見——但前提是 `DATABASE_URL` 要設定好。**
+   設定好 Neon 之後，分數存在 Neon 的 PostgreSQL，Render 免費方案重開或重新部署，
+   分數都不會不見。還沒設定 `DATABASE_URL` 之前，分數存在 `scores.db` 檔案裡，
+   重開或重新部署時可能被清空（2026-12-11 就發生過一次）。
 3. **沒有登入，誰都能送分。** 只要知道網址就能送分數，名字也可以隨便填。
    目前只有每分鐘每個 IP 最多 30 次的速率限制，認真要洗分還是有辦法，
    玩熟人小圈子沒問題，公開大賽不適合。
@@ -138,9 +217,14 @@
 - **開頭的 import**：`http.server` 是 Python 內建的網頁伺服器，`sqlite3` 是內建資料庫，
   `json` 用來讀寫 JSON，`os` 用來讀環境變數（例如 `PORT`），`urllib` 用來向 iTunes 抓歌。
 - **`ARTISTS` / `CATEGORIES` / `CATEGORY_ARTISTS`**：66 位歌手、14 類分類，以及每類對應的歌手池。
-- **`get_db()`**：連到 `scores.db`，如果 `scores` 資料表還不存在就建立它。
-  資料表有 7 欄：`id`（編號，自動增加）、`name`（名字）、`score`（分數）、
-  `correct`（答對題數）、`total`（總題數）、`mode`（模式）、`created_at`（送出時間）。
+- **`get_db()`**：連資料庫。有設定環境變數 `DATABASE_URL` 時用 psycopg 連 Neon PostgreSQL
+  （每次請求開新連線、用完就關，不用長連線池；連不上時印警告並暫時退回 SQLite）；
+  沒有設定時連本機 `scores.db`（SQLite）。兩邊的資料表結構一樣：
+  `id`（編號，自動增加）、`name`（名字）、`score`（分數）、
+  `correct`（答對題數）、`total`（總題數）、`mode`（模式）、`room`（房號，空字串＝全站）、
+  `artist`（歌手）、`era`（年代）、`likes`（讚數）、`created_at`（送出時間，UTC 字串）。
+  另外還有一張 `comments` 表存留言。Postgres 的 SQL 佔位符是 `%s`、SQLite 是 `?`，
+  程式裡用一個小轉接器自動轉換，所以排行榜、送分、按讚、留言的程式兩邊共用同一套。
 - **`check_rate_limit()`**：記住每個 IP 最近一分鐘送了幾次分數，
   超過 30 次就擋下來，避免有人一直洗分數。這份記錄只存在記憶體，重開伺服器就清空。
 - **`taipei_today_start_utc()`**：算出台北時間今天凌晨 0 點，
@@ -152,8 +236,9 @@
   - `GET /api/health`：回 `{"ok": true}`，用來確認伺服器還活著。
   - `GET /api/catalog`：回歌手與分類清單。
   - `GET /api/questions`：出題，見上方 API 說明。
-  - `GET /api/leaderboard`：依 `period`（全部／今天／最近 7 天）和 `mode` 篩選，
-    用 SQL 的 `ORDER BY score DESC, created_at ASC LIMIT 50` 排出前 50 名，再補上名次。
+  - `GET /api/leaderboard`：依 `period`（全部／今天／最近 7 天）、`mode`、`room`、`artist`、`era`、
+    `minutes`（最近 N 分鐘）篩選，先比答對率、再比總分排序，一個名字只留最高分那一局，
+    排行榜無上限，全部列出再重新編號。
   - `POST /api/scores`：先檢查速率限制，再檢查名字、分數、題數合不合理，
     錯了就回 400 加上中文錯誤訊息；通過了才 `INSERT` 存進資料庫，回傳存好的那一筆。
   - 其他網址（例如 `/`）：交給 `SimpleHTTPRequestHandler`，直接把 `public/` 裡的檔案送出去。
@@ -166,11 +251,15 @@
 - **朋友看到的排行榜是舊的**：請他按重新整理（或排行榜上的「重新整理」按鈕），
   排行榜是每次打開、每次按按鈕才重新向伺服器要的。
 - **分數送出後沒出現在排行榜**：先檢查網址是不是 Render 的公開網址（不是 `localhost`），
-  再打開 `https://你的網址/api/health`，看到 `{"ok": true}` 表示伺服器正常，
-  那就再玩一局、重新整理排行榜看看。
+  再打開 `https://你的網址/api/health`，看到 `{"ok": true, "db": "postgres"}` 表示伺服器正常、
+  而且分數是進 Postgres；如果看到 `"db": "sqlite"`，表示 `DATABASE_URL` 沒設定好，
+  分數是進 Render 的 `scores.db`，重開可能會不見，照「讓分數永久保存」一節檢查一次。
 - **本機出現 `port already in use`**：8000 被別的程式占用了，
   改用 `PORT=8123 python server.py`，再開 http://localhost:8123 。
 - **iTunes 抓不到歌**：歌曲是即時向 iTunes 要的，
   檢查網路、稍後再試；排行榜本身不受影響，還是可以正常送分、看榜。
 - **換了裝置，段位／成就／錯題本不見了**：個人進度存在瀏覽器 localStorage，只認這台裝置的瀏覽器，
-  換裝置要重玩；共用排行榜的分數存在伺服器，不會不見（免費方案重部署除外）。
+  換裝置要重玩；共用排行榜的分數存在 Neon PostgreSQL（設定好 `DATABASE_URL` 之後），不會不見。
+- **設定好 `DATABASE_URL` 後，分數還會不見嗎**：不會。分數存在 Neon 的資料庫，跟 Render 的伺服器分開，
+  Render 休眠／重開／重新部署都不會影響它。唯一要注意的是：Neon 免費方案閒置約 5 分鐘會睡覺，
+  下一個人連線時要等幾秒喚醒，資料本身一直都在。

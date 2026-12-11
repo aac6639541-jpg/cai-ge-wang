@@ -1,2 +1,5 @@
-# 這個專案只用 Python 標準函式庫，不需要安裝任何額外套件。
-# 所以 requirements.txt 是空的，Render 部署時 Build Command 留空即可。
+# 猜歌王要裝一個套件：psycopg（PostgreSQL 驅動，二進位版，不用編譯）。
+# Render 部署時 Build Command 填 `pip install -r requirements.txt` 就會裝好。
+# 沒有設定 DATABASE_URL 時，程式會退回本機 SQLite，不裝這個套件也能跑，
+# 但 Render 上一定要裝，否則連不上 Postgres 會退回 SQLite，分數又會不見。
+psycopg[binary]
