@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>猜歌王・共用排行榜示範版</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: linear-gradient(160deg, #1a1a2e, #16213e); color: #f5f5f5;
+    margin: 0; padding: 20px; min-height: 100vh; }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 28px; margin: 8px 0 4px; }
+  .sub { text-align: center; color: #b8c0d8; line-height: 1.7; margin-bottom: 20px; }
+  .card { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+  button { background: #e94560; color: #fff; border: none; border-radius: 999px;
+    padding: 12px 24px; font-size: 16px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.secondary { background: rgba(255,255,255,.15); }
+  .option { display: block; width: 100%; text-align: left; background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.15); border-radius: 12px; color: #fff;
+    padding: 12px 16px; margin: 8px 0; font-size: 16px; cursor: pointer; }
+  .option:hover:not(:disabled) { background: rgba(255,255,255,.2); }
+  .option.right { background: #2e7d32; }
+  .option.wrong { background: #c62828; }
+  input[type=text] { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #888;
+    font-size: 16px; margin: 8px 0; background: #fff; color: #222; }
+  .tabs button { padding: 8px 16px; margin-right: 8px; font-size: 14px; }
+  .tabs button.active { background: #0f3460; outline: 2px solid #e94560; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  td, th { padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,.12); text-align: left; }
+  .msg { color: #ffb74d; line-height: 1.6; }
+  .big { font-size: 22px; font-weight: bold; text-align: center; }
+  .center { text-align: center; }
+  audio { width: 100%; margin: 12px 0; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎵 猜歌王・共用排行榜示範版</h1>
+  <p class="sub">這是一個示範版：聽 30 秒歌曲片段，猜出歌名，玩 5 回合。<br>
+  你在這裡送出的分數，會存進同一台伺服器的資料庫，<br>
+  所以朋友打開同一個連結，就能看到同一份排行榜。</p>
+
+  <div class="card" id="game-card">
+    <div id="setup">
+      <p class="center">歌曲來自 iTunes 音樂預覽（30 秒試聽），不用登入、不用付費。</p>
+      <p class="center"><button id="start-btn">開始遊戲</button></p>
+      <p class="msg center" id="load-msg"></p>
+    </div>
+    <div id="play" class="hidden">
+      <p class="center" id="round-label"></p>
+      <p class="center" id="timer-label"></p>
+      <audio id="player" controls preload="auto"></audio>
+      <div id="options"></div>
+      <p class="center msg" id="round-msg"></p>
+      <p class="center"><button id="next-btn" class="hidden">下一題</button></p>
+    </div>
+    <div id="result" class="hidden">
+      <p class="big" id="final-score"></p>
+      <p class="center" id="final-detail"></p>
+      <label>你的名字（會出現在排行榜上，最多 20 字）</label>
+      <input type="text" id="name-input" maxlength="20" placeholder="例如：東東東">
+      <p class="center"><button id="submit-btn">送出分數，上排行榜</button></p>
+      <p class="msg center" id="submit-msg"></p>
+      <p class="center"><button id="again-btn" class="secondary">再玩一次</button></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">🏆 共用排行榜</h2>
+    <div class="tabs">
+      <button data-period="all" class="active">全部</button>
+      <button data-period="today">今天</button>
+      <button data-period="week">最近 7 天</button>
+      <button id="refresh-btn" class="secondary">↻ 重新整理</button>
+    </div>
+    <p class="msg" id="board-msg"></p>
+    <table id="board-table">
+      <thead><tr><th>名次</th><th>名字</th><th>分數</th><th>答對</th></tr></thead>
+      <tbody id="board-body"><tr><td colspan="4">載入中……</td></tr></tbody>
+    </table>
+  </div>
+  <p class="sub" style="font-size:13px">分數算法：答對得 100 分，剩越多時間再加分（每剩 1 秒加 5 分）。</p>
+</div>
+
+<script>
+const ARTISTS = ["周杰倫", "五月天", "蔡依林", "林俊傑", "孫燕姿"];
+const ROUNDS = 5;
+const ROUND_SECONDS = 30;
+
+let tracks = [];
+let questions = [];
+let roundIndex = 0;
+let score = 0;
+let correctCount = 0;
+let timer = null;
+let secondsLeft = ROUND_SECONDS;
+let answered = false;
+let currentPeriod = "all";
+
+const $ = id => document.getElementById(id);
+const show = el => el.classList.remove("hidden");
+const hide = el => el.classList.add("hidden");
+
+// 從 iTunes 抓歌（即時抓，不寫死網址）。
+// iTunes Search API 不用金鑰，直接用瀏覽器 fetch 就能拿到 30 秒試聽網址。
+async function loadTracks() {
+  const all = [];
+  for (const artist of ARTISTS) {
+    const url = "https://itunes.apple.com/search?term=" + encodeURIComponent(artist)
+      + "&media=music&entity=song&limit=8&country=TW&lang=zh_tw";
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("iTunes 回應異常");
+    const data = await res.json();
+    for (const t of (data.results || [])) {
+      if (t.previewUrl && t.trackName && t.artistName) all.push(t);
+    }
+  }
+  const seen = new Set();
+  return all.filter(t => {
+    const key = t.trackName + "|" + t.artistName;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+$("start-btn").addEventListener("click", async () => {
+  $("load-msg").textContent = "正在向 iTunes 抓歌曲，請稍等……";
+  $("start-btn").disabled = true;
+  try {
+    tracks = await loadTracks();
+    if (tracks.length < 8) throw new Error("抓到的歌曲太少");
+    questions = shuffle(tracks).slice(0, ROUNDS);
+    roundIndex = 0; score = 0; correctCount = 0;
+    hide($("setup")); hide($("result")); show($("play"));
+    startRound();
+  } catch (e) {
+    $("load-msg").textContent = "抓不到歌曲，可能是網路問題或 iTunes 暫時連不上，請檢查網路後再試一次。";
+    $("start-btn").disabled = false;
+  }
+});
+
+function startRound() {
+  answered = false;
+  const q = questions[roundIndex];
+  $("round-label").textContent = "第 " + (roundIndex + 1) + " / " + ROUNDS + " 題";
+  $("round-msg").textContent = "";
+  hide($("next-btn"));
+  $("player").src = q.previewUrl;
+  $("player").play().catch(() => { $("round-msg").textContent = "瀏覽器擋住了自動播放，請按播放鍵。"; });
+
+  const others = shuffle(tracks.filter(t => t.trackId !== q.trackId)).slice(0, 3);
+  const options = shuffle([q, ...others]);
+  const box = $("options");
+  box.innerHTML = "";
+  options.forEach(opt => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    btn.textContent = opt.trackName + " — " + opt.artistName;
+    btn.addEventListener("click", () => answer(opt, q, btn));
+    box.appendChild(btn);
+  });
+
+  secondsLeft = ROUND_SECONDS;
+  updateTimer();
+  clearInterval(timer);
+  timer = setInterval(() => {
+    secondsLeft--;
+    updateTimer();
+    if (secondsLeft <= 0) { clearInterval(timer); if (!answered) answer(null, q, null); }
+  }, 1000);
+}
+
+function updateTimer() {
+  $("timer-label").textContent = "⏱ 剩 " + secondsLeft + " 秒　目前分數：" + score;
+}
+
+function answer(picked, q, btn) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timer);
+  $("player").pause();
+  const isRight = picked && picked.trackId === q.trackId;
+  document.querySelectorAll(".option").forEach(b => {
+    b.disabled = true;
+    if (b.textContent.startsWith(q.trackName)) b.classList.add("right");
+  });
+  if (isRight) {
+    const gained = 100 + secondsLeft * 5;
+    score += gained; correctCount++;
+    if (btn) btn.classList.add("right");
+    $("round-msg").textContent = "答對了！+" + gained + " 分 🎉";
+  } else {
+    if (btn) btn.classList.add("wrong");
+    $("round-msg").textContent = "正確答案是：" + q.trackName + " — " + q.artistName;
+  }
+  show($("next-btn"));
+  $("next-btn").textContent = roundIndex + 1 >= ROUNDS ? "看結果" : "下一題";
+}
+
+$("next-btn").addEventListener("click", () => {
+  roundIndex++;
+  if (roundIndex >= ROUNDS) {
+    hide($("play")); show($("result"));
+    $("final-score").textContent = "你的分數：" + score + " 分";
+    $("final-detail").textContent = "答對 " + correctCount + " / " + ROUNDS + " 題";
+    $("submit-msg").textContent = "";
+    $("submit-btn").disabled = false;
+  } else {
+    startRound();
+  }
+});
+
+$("again-btn").addEventListener("click", () => {
+  hide($("result")); show($("setup"));
+  $("start-btn").disabled = false;
+  $("load-msg").textContent = "";
+});
+
+$("submit-btn").addEventListener("click", async () => {
+  const name = $("name-input").value.trim();
+  if (!name) { $("submit-msg").textContent = "請先輸入名字。"; return; }
+  $("submit-btn").disabled = true;
+  $("submit-msg").textContent = "送出中……";
+  try {
+    const res = await fetch("/api/scores", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, score, correct: correctCount, total: ROUNDS, mode: "normal" })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "送出失敗");
+    $("submit-msg").textContent = "已上榜！去排行榜看看你的名次吧 👇";
+    loadBoard();
+  } catch (e) {
+    $("submit-msg").textContent = "送出失敗：" + e.message + "（可能是伺服器連不上，請稍後再試）";
+    $("submit-btn").disabled = false;
+  }
+});
+
+async function loadBoard() {
+  $("board-msg").textContent = "";
+  try {
+    const res = await fetch("/api/leaderboard?period=" + currentPeriod);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "讀取失敗");
+    const rows = data.leaderboard || [];
+    if (rows.length === 0) {
+      $("board-body").innerHTML = "<tr><td colspan='4'>還沒有人上榜，快來當第一名！</td></tr>";
+      return;
+    }
+    $("board-body").innerHTML = rows.map(r =>
+      "<tr><td>" + r.rank + "</td><td>" + escapeHtml(r.name) + "</td><td>" + r.score
+      + "</td><td>" + r.correct + "/" + r.total + "</td></tr>"
+    ).join("");
+  } catch (e) {
+    $("board-msg").textContent = "排行榜讀不到，可能是伺服器連不上，請按重新整理再試一次。";
+    $("board-body").innerHTML = "<tr><td colspan='4'>—</td></tr>";
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+document.querySelectorAll(".tabs button[data-period]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tabs button[data-period]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentPeriod = btn.dataset.period;
+    loadBoard();
+  });
+});
+$("refresh-btn").addEventListener("click", loadBoard);
+
+loadBoard();
+</script>
+</body>
+</html>
